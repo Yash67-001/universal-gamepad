@@ -67,6 +67,7 @@ export function useGamepadSocket(): UseGamepadSocketResult {
 
   const [serverParams] = useState(getParamsFromUrl);
   const autoConnectAttempted = useRef(false);
+  const isSilentStorageReconnectRef = useRef(false);
 
   const disconnect = useCallback(() => {
     if (socketRef.current) {
@@ -116,6 +117,7 @@ export function useGamepadSocket(): UseGamepadSocketResult {
               if (msg.type === 'handshake_response') {
                 const res = msg as HandshakeResponsePayload;
                 if (res.success) {
+                  isSilentStorageReconnectRef.current = false;
                   setStatus('connected');
                   setErrorMessage(null);
                   if (typeof window !== 'undefined') {
@@ -124,9 +126,17 @@ export function useGamepadSocket(): UseGamepadSocketResult {
                     localStorage.setItem('ug_last_host', host);
                   }
                 } else {
-                  console.error('Handshake failed:', res.error);
                   setStatus('disconnected');
-                  setErrorMessage(res.error || 'Authentication failed. Please check the PIN.');
+                  if (isSilentStorageReconnectRef.current) {
+                    isSilentStorageReconnectRef.current = false;
+                    if (typeof window !== 'undefined') {
+                      localStorage.removeItem('ug_last_pin');
+                    }
+                    setErrorMessage(null);
+                  } else {
+                    console.error('Handshake failed:', res.error);
+                    setErrorMessage(res.error || 'Authentication failed. Please check the PIN.');
+                  }
                 }
               }
             } catch (err) {
@@ -143,6 +153,9 @@ export function useGamepadSocket(): UseGamepadSocketResult {
               if (pType === PacketType.PONG) {
                 const origTimestamp = view.getUint32(4, true);
                 const rtt = calculateRttMs(origTimestamp);
+                if (ws.readyState === WebSocket.OPEN) {
+                  ws.send(JSON.stringify({ type: 'latency_report', rttMs: rtt }));
+                }
                 setLatency((prev) => ({
                   ...prev,
                   rttMs: rtt,
@@ -186,6 +199,7 @@ export function useGamepadSocket(): UseGamepadSocketResult {
 
   const connectWithPin = useCallback(
     (pin: string, hostOverride?: string, portOverride?: number) => {
+      isSilentStorageReconnectRef.current = false;
       const h = hostOverride || serverParams.host || window.location.hostname || '127.0.0.1';
       const p = portOverride || serverParams.port || 8080;
       connectToHost(h, p, pin, '', serverParams.session);
@@ -203,6 +217,7 @@ export function useGamepadSocket(): UseGamepadSocketResult {
     const pinToUse = params.pin || savedPin;
 
     if (params.token || pinToUse) {
+      isSilentStorageReconnectRef.current = !params.token && !params.pin && !!savedPin;
       connectToHost(params.host, params.port, pinToUse, params.token, params.session);
     }
   }, [connectToHost, getParamsFromUrl]);

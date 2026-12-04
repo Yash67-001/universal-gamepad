@@ -175,9 +175,9 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
 
   const motionLabel = motionEnabled
     ? motionMode === 'steering'
-      ? 'Steer On'
+      ? 'Steer'
       : motionMode === 'aim'
-      ? 'Aim On'
+      ? 'Aim'
       : 'Air Mouse'
     : 'Motion';
 

@@ -86,6 +86,14 @@ export function useMotionController({
       baselineRef.current = null;
     }
     smoothRef.current = { roll: 0, pitch: 0, yaw: 0 };
+    onMotionAxesRef.current(null, null, null, null);
+    setTelemetry((prev) => ({
+      ...prev,
+      rollDeg: 0,
+      pitchDeg: 0,
+      yawDeg: 0,
+      steerValue: 0,
+    }));
   }, []);
 
   const requestMotionPermission = useCallback(async (): Promise<EnableMotionResult> => {
@@ -193,6 +201,10 @@ export function useMotionController({
     let lastMouseGamma: number | null = null;
     let lastTelemetryPaint = 0;
 
+    if (config.mode === 'mouse') {
+      onMotionAxesRef.current(null, null, null, null);
+    }
+
     const handleOrientation = (e: DeviceOrientationEvent) => {
       if (e.alpha === null && e.beta === null && e.gamma === null) return;
 
@@ -270,7 +282,6 @@ export function useMotionController({
         }
         lastMouseAlpha = alpha;
         lastMouseGamma = gamma;
-        onMotionAxesRef.current(null, null, null, null);
       }
 
       const now = Date.now();

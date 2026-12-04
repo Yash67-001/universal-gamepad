@@ -468,6 +468,7 @@ export const App: React.FC = () => {
     const query = new URLSearchParams({
       host,
       port: '8443',
+      mobile: '1',
       ...(session ? { session } : {}),
       ...(token ? { token } : {}),
       ...(pin ? { pin } : {}),

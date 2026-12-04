@@ -212,6 +212,26 @@ async function runIntegrationTest() {
       });
     });
 
+    // Verify server-side RTT metric is a small relative ms value (not a raw epoch timestamp)
+    const serverMetrics = hostService.getDashboardState().metrics;
+    if (!(serverMetrics.rttMs >= 0.5 && serverMetrics.rttMs < 250)) {
+      console.error(`FAIL: Server-reported RTT out of range: ${serverMetrics.rttMs}ms`);
+      failures++;
+    } else {
+      console.log(`PASS: Server-side RTT metric valid: ${serverMetrics.rttMs.toFixed(1)}ms`);
+    }
+
+    // Verify client latency_report updates dashboard metrics accurately
+    ws.send(JSON.stringify({ type: 'latency_report', rttMs: 2.4 }));
+    await new Promise((r) => setTimeout(r, 40));
+    const reportedRtt = hostService.getDashboardState().metrics.rttMs;
+    if (Math.abs(reportedRtt - 2.4) > 0.15) {
+      console.error(`FAIL: Expected reported RTT 2.4ms, got ${reportedRtt}ms`);
+      failures++;
+    } else {
+      console.log(`PASS: Client telemetry RTT reflected accurately on dashboard (${reportedRtt}ms)`);
+    }
+
     // Verification 6: Watchdog and Disconnect Safety
     ws.close();
     await new Promise((r) => setTimeout(r, 100));

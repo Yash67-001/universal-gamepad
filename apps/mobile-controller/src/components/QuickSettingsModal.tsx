@@ -233,7 +233,7 @@ export const QuickSettingsModal: React.FC<QuickSettingsModalProps> = ({
                   >
                     <div className="font-semibold text-xs text-white mb-0.5">{p.title}</div>
                     <div className="text-[10px] text-zinc-400 mb-2 leading-tight">{p.desc}</div>
-                    <div className="flex items-center gap-1 mt-auto">
+                    <div className="flex flex-wrap items-center gap-1 mt-auto">
                       {p.pills.map((pill, idx) => (
                         <span
                           key={idx}

@@ -188,7 +188,9 @@ export const PairingCard: React.FC<PairingCardProps> = ({
                 <span>Link</span>
               </div>
               <div className="text-sm font-semibold font-mono text-zinc-100 mt-2 truncate">
-                {transports?.usb.isCableConnected ? 'USB Cable' : 'Wi-Fi LAN'}
+                {connectedDevice?.ip && transports?.usb.usbIp && connectedDevice.ip.includes(transports.usb.usbIp)
+                  ? 'USB Cable'
+                  : 'Wi-Fi LAN'}
               </div>
             </div>
           </div>

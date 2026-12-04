@@ -77,9 +77,9 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
       </div>
 
       {viewMode === 'visual' && (
-        <div className="relative w-full max-w-xl mx-auto p-6 rounded-2xl bg-[#0E1117] border border-white/10 flex flex-col gap-6">
-          <div className="flex items-center justify-between px-4">
-            <div className="flex items-center gap-3">
+        <div className="relative w-full p-5 rounded-2xl bg-[#0E1117] border border-white/10 flex flex-col gap-5">
+          <div className="flex items-center justify-between px-2">
+            <div className="flex items-center gap-2.5">
               <div
                 className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-semibold transition-colors ${
                   triggers.l2 > 0.05
@@ -100,7 +100,37 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                  buttons.select
+                    ? 'bg-sky-400 text-slate-950 border-sky-300'
+                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                }`}
+              >
+                SELECT
+              </span>
+              <span
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border ${
+                  buttons.home
+                    ? 'bg-sky-400 text-slate-950 border-sky-300'
+                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                }`}
+              >
+                ❖
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                  buttons.start
+                    ? 'bg-sky-400 text-slate-950 border-sky-300'
+                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                }`}
+              >
+                START
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
               <div
                 className={`px-4 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                   buttons.r1
@@ -122,9 +152,9 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
             </div>
           </div>
 
-          <div className="flex items-center justify-between px-4">
-            <div className="flex items-center gap-5">
-              <div className="relative w-24 h-24 flex items-center justify-center">
+          <div className="flex items-center justify-between gap-4 px-2">
+            <div className="flex items-center gap-4">
+              <div className="relative w-24 h-24 flex items-center justify-center shrink-0">
                 <div
                   className={`absolute top-0 w-7 h-7 rounded-t-md flex items-center justify-center text-xs font-bold border ${
                     buttons.dpadUp
@@ -164,7 +194,7 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
                 <div className="w-6 h-6 rounded-full bg-[#14171F] border border-white/10" />
               </div>
 
-              <div className="flex flex-col items-center">
+              <div className="flex flex-col items-center shrink-0">
                 <div className="relative w-20 h-20 rounded-full bg-[#14171F] border border-white/10 flex items-center justify-center">
                   <div className="absolute w-full h-[1px] bg-white/5" />
                   <div className="absolute h-full w-[1px] bg-white/5" />
@@ -189,46 +219,14 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
               </div>
             </div>
 
-            <div className="flex flex-col items-center gap-2">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                    buttons.select
-                      ? 'bg-sky-400 text-slate-950 border-sky-300'
-                      : 'bg-[#14171F] text-zinc-400 border-white/10'
-                  }`}
-                >
-                  SELECT
-                </span>
-                <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border ${
-                    buttons.home
-                      ? 'bg-sky-400 text-slate-950 border-sky-300'
-                      : 'bg-[#14171F] text-zinc-400 border-white/10'
-                  }`}
-                >
-                  ❖
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                    buttons.start
-                      ? 'bg-sky-400 text-slate-950 border-sky-300'
-                      : 'bg-[#14171F] text-zinc-400 border-white/10'
-                  }`}
-                >
-                  START
-                </span>
-              </div>
+            {buttons.turbo && (
+              <span className="px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0">
+                TURBO ON
+              </span>
+            )}
 
-              {buttons.turbo && (
-                <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[9px] font-semibold">
-                  TURBO ON
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-5">
-              <div className="flex flex-col items-center">
+            <div className="flex items-center gap-4">
+              <div className="flex flex-col items-center shrink-0">
                 <div className="relative w-20 h-20 rounded-full bg-[#14171F] border border-white/10 flex items-center justify-center">
                   <div className="absolute w-full h-[1px] bg-white/5" />
                   <div className="absolute h-full w-[1px] bg-white/5" />
@@ -252,7 +250,7 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
                 </span>
               </div>
 
-              <div className="relative w-24 h-24 flex items-center justify-center">
+              <div className="relative w-24 h-24 flex items-center justify-center shrink-0">
                 <div
                   className={`absolute top-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border ${
                     buttons.y

@@ -11,6 +11,7 @@ import QRCode from 'qrcode';
 import {
   decodeControllerState,
   encodePongPacket,
+  calculateRttMs,
   PacketType,
   PROTOCOL_VERSION,
   HandshakeRequestPayload,
@@ -192,12 +193,16 @@ export class HostService {
     // Serve built mobile-controller PWA directly from dist
     const mobileDist = path.resolve(__dirname, '../../../mobile-controller/dist');
     if (fs.existsSync(mobileDist)) {
-      // If root is visited on desktop without a pairing token, redirect to dashboard
-      this.app.get('/', (req, res, next) => {
-        const hasToken = !!req.query.token;
+      this.app.get(['/mobile', '/mobile/'], (req, res) => {
+        res.redirect('/?mobile=1');
+      });
+
+      // If root is visited on desktop without any pairing/mobile query params, redirect to dashboard
+      this.app.get('/', (req, res) => {
+        const hasPairingParam = !!(req.query.token || req.query.pin || req.query.session || req.query.mobile);
         const ua = req.headers['user-agent'] || '';
         const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-        if (!hasToken && !isMobile && fs.existsSync(desktopDist)) {
+        if (!hasPairingParam && !isMobile && fs.existsSync(desktopDist)) {
           return res.redirect('/dashboard');
         }
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -301,6 +306,12 @@ export class HostService {
               // Direct scroll wheel from phone Touchpad!
               const dy = Number(data.deltaY) || 0;
               this.inputEngine.scrollMouseNative(dy);
+            } else if (data.type === 'latency_report') {
+              const reported = Number(data.rttMs);
+              if (Number.isFinite(reported) && reported > 0 && reported < 5000) {
+                this.lastRtt = Math.round(reported * 10) / 10;
+                this.broadcastLiveGamepadState(true);
+              }
             } else if (data.type === 'set_profile' && typeof data.profile === 'string') {
               this.inputEngine.setProfileByType(data.profile);
               this.broadcastDashboardState();
@@ -319,8 +330,11 @@ export class HostService {
           // Ping / Pong
           if (pType === PacketType.PING) {
             const origTime = buf.readUInt32LE(4);
-            const rtt = Math.max(0.5, Date.now() - origTime);
-            this.lastRtt = rtt;
+            const rtt = calculateRttMs(origTime);
+            // Only overwrite lastRtt if clock delta looks reasonable (not huge cross-device skew)
+            if (rtt < 250 || this.lastRtt === 0) {
+              this.lastRtt = rtt;
+            }
             const pong = encodePongPacket(origTime);
             ws.send(Buffer.from(pong));
             return;
@@ -383,10 +397,10 @@ export class HostService {
 
   private lastDashboardBroadcast = 0;
 
-  private broadcastLiveGamepadState(): void {
+  private broadcastLiveGamepadState(force = false): void {
     if (this.desktopSockets.size === 0) return;
     const now = Date.now();
-    if (now - this.lastDashboardBroadcast < 33) return; // Cap dashboard updates at ~30 FPS to eliminate event loop lag
+    if (!force && now - this.lastDashboardBroadcast < 33) return; // Cap dashboard updates at ~30 FPS to eliminate event loop lag
     this.lastDashboardBroadcast = now;
 
     const payload = JSON.stringify({
@@ -415,8 +429,8 @@ export class HostService {
       width: 280,
       margin: 1,
       color: {
-        dark: '#00F0FF',
-        light: '#0A0D14',
+        dark: '#E4E4E7',
+        light: '#0E1117',
       },
     });
   }
