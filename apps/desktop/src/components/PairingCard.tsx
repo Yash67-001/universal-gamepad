@@ -119,43 +119,32 @@ export const PairingCard: React.FC<PairingCardProps> = ({
 
   // Latency quality color
   const getLatencyColor = (rtt: number) => {
-    if (rtt <= 2) return 'text-emerald-300';
-    if (rtt <= 10) return 'text-cyan-300';
-    if (rtt <= 25) return 'text-amber-300';
+    if (rtt <= 2) return 'text-emerald-400';
+    if (rtt <= 10) return 'text-sky-400';
+    if (rtt <= 25) return 'text-amber-400';
     return 'text-rose-400';
   };
 
-  // If phone is connected and user hasn't explicitly clicked "Show QR Code",
-  // display the GLORIOUS CONTROLLER CONNECTED HERO PANEL!
   if (status === 'connected' && !showQrWhileConnected) {
     return (
-      <div className="bg-gradient-to-br from-[#061418] via-[#0A1220] to-[#070D18] border-2 border-emerald-400/80 rounded-2xl p-6 flex flex-col justify-between shadow-[0_0_40px_rgba(16,185,129,0.25)] relative overflow-hidden">
-        {/* Glowing Background Radial Halo */}
-        <div className="absolute -top-20 -right-20 w-60 h-60 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="bg-[#14171F] border border-emerald-500/40 rounded-2xl p-6 flex flex-col justify-between shadow-lg">
         <div>
-          {/* Top Hero Banner */}
-          <div className="flex items-center justify-between pb-4 border-b border-emerald-500/30">
+          <div className="flex items-center justify-between pb-4 border-b border-white/10">
             <div className="flex items-center gap-3">
-              <div className="relative">
-                <div className="w-13 h-13 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-300 shadow-[0_0_25px_rgba(16,185,129,0.7)]">
-                  <Gamepad2 className="w-7 h-7" />
-                </div>
-                <span className="w-3.5 h-3.5 bg-emerald-400 rounded-full absolute -top-1 -right-1 animate-ping" />
-                <span className="w-3.5 h-3.5 bg-emerald-400 rounded-full absolute -top-1 -right-1 shadow-[0_0_8px_#34d399]" />
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <Gamepad2 className="w-6 h-6" />
               </div>
 
               <div>
-                <div className="text-[10px] font-mono font-bold tracking-widest text-emerald-400 uppercase flex items-center gap-1.5">
+                <div className="text-[11px] font-medium text-emerald-400 flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  <span>ONLINE • PLAYER 1 ACTIVE</span>
+                  <span>Connected • Player 1</span>
                 </div>
-                <h2 className="text-xl font-black text-white tracking-wide">
-                  {connectedDevice?.os || 'APPLE IPHONE'} CONTROLLER
+                <h2 className="text-lg font-bold text-zinc-100">
+                  {connectedDevice?.os || 'Phone'} Controller
                 </h2>
-                <div className="text-xs text-slate-400 font-mono">
-                  {connectedDevice?.browser || 'Mobile Safari'} • {connectedDevice?.ip?.replace('::ffff:', '') || '192.168.1.6'}
+                <div className="text-xs text-zinc-400 font-mono">
+                  {connectedDevice?.browser || 'Mobile Browser'} • {connectedDevice?.ip?.replace('::ffff:', '') || '127.0.0.1'}
                 </div>
               </div>
             </div>
@@ -164,7 +153,7 @@ export const PairingCard: React.FC<PairingCardProps> = ({
               <button
                 type="button"
                 onClick={onDisconnect}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-500/50 bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 text-xs font-bold transition-all shadow-[0_0_12px_rgba(244,63,94,0.3)] active:scale-95"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-medium transition-colors"
               >
                 <PowerOff className="w-3.5 h-3.5" />
                 <span>Disconnect</span>
@@ -172,85 +161,76 @@ export const PairingCard: React.FC<PairingCardProps> = ({
             )}
           </div>
 
-          {/* Real-time Telemetry Metrics */}
           <div className="grid grid-cols-3 gap-3 my-4">
-            {/* Latency */}
-            <div className="p-3.5 rounded-xl bg-slate-900/80 border border-emerald-500/30 flex flex-col justify-between shadow-inner">
-              <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-bold tracking-wider">
+            <div className="p-3.5 rounded-xl bg-[#0E1117] border border-white/10 flex flex-col justify-between">
+              <div className="flex items-center gap-1.5 text-zinc-400 text-[11px] font-medium">
                 <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                <span>PING (RTT)</span>
+                <span>Ping</span>
               </div>
-              <div className={`text-2xl font-black font-mono mt-1 ${getLatencyColor(metrics.rttMs)}`}>
-                {metrics.rttMs < 1 ? '< 1' : metrics.rttMs.toFixed(1)} <span className="text-xs font-normal">ms</span>
+              <div className={`text-xl font-bold font-mono mt-1 ${getLatencyColor(metrics.rttMs)}`}>
+                {metrics.rttMs < 1 ? '< 1' : metrics.rttMs.toFixed(1)} <span className="text-xs font-normal text-zinc-400">ms</span>
               </div>
-              <div className="text-[9px] text-emerald-400/80 font-mono mt-0.5">Ultra-Low Latency</div>
             </div>
 
-            {/* Packet Stream */}
-            <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between shadow-inner">
-              <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-bold tracking-wider">
-                <Radio className="w-3.5 h-3.5 text-cyan-400" />
-                <span>STREAM</span>
+            <div className="p-3.5 rounded-xl bg-[#0E1117] border border-white/10 flex flex-col justify-between">
+              <div className="flex items-center gap-1.5 text-zinc-400 text-[11px] font-medium">
+                <Radio className="w-3.5 h-3.5 text-sky-400" />
+                <span>Packets</span>
               </div>
-              <div className="text-2xl font-black font-mono text-white mt-1">
+              <div className="text-xl font-bold font-mono text-zinc-100 mt-1">
                 {metrics.packetCount.toLocaleString()}
               </div>
-              <div className="text-[9px] text-cyan-400/80 font-mono mt-0.5">60Hz Binary Frames</div>
             </div>
 
-            {/* Transport Mode */}
-            <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between shadow-inner">
-              <div className="flex items-center gap-1.5 text-slate-400 text-[10px] uppercase font-bold tracking-wider">
+            <div className="p-3.5 rounded-xl bg-[#0E1117] border border-white/10 flex flex-col justify-between">
+              <div className="flex items-center gap-1.5 text-zinc-400 text-[11px] font-medium">
                 <Zap className="w-3.5 h-3.5 text-amber-400" />
-                <span>TRANSPORT</span>
+                <span>Link</span>
               </div>
-              <div className="text-sm font-black font-mono text-white mt-2 truncate">
-                {transports?.usb.isCableConnected ? '⚡ USB Wired' : '📶 Wi-Fi LAN'}
+              <div className="text-sm font-semibold font-mono text-zinc-100 mt-2 truncate">
+                {transports?.usb.isCableConnected ? 'USB Cable' : 'Wi-Fi LAN'}
               </div>
-              <div className="text-[9px] text-slate-400 font-mono mt-0.5">Sub-ms Stream</div>
             </div>
           </div>
 
-          {/* Live Controller Inputs Bar */}
-          <div className="p-3.5 rounded-xl bg-[#060B14] border border-cyan-500/30 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-[#0E1117] border border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-300">LIVE INPUTS:</span>
+              <span className="text-xs font-medium text-zinc-300">Active:</span>
               <div className="flex flex-wrap gap-1.5">
                 {activeButtonsList.length > 0 ? (
                   activeButtonsList.map((btn) => (
                     <span
                       key={btn}
-                      className="px-2 py-0.5 rounded-lg bg-cyan-400 text-slate-950 font-black text-xs shadow-[0_0_12px_rgba(0,240,255,0.9)] animate-pulse"
+                      className="px-2 py-0.5 rounded-md bg-sky-400 text-slate-950 font-semibold text-xs"
                     >
                       {btn}
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-slate-500 italic">Press any button or joystick on phone...</span>
+                  <span className="text-xs text-zinc-500">Waiting for button press...</span>
                 )}
               </div>
             </div>
 
             {latestGamepadState && (
-              <div className="text-[10px] font-mono text-slate-400">
+              <div className="text-[11px] font-mono text-zinc-400">
                 L: ({latestGamepadState.axes.leftX.toFixed(2)}, {latestGamepadState.axes.leftY.toFixed(2)})
               </div>
             )}
           </div>
         </div>
 
-        {/* Footer: Toggle QR Code */}
-        <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-          <span className="text-emerald-400 font-semibold text-[11px] flex items-center gap-1">
+        <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+          <span className="text-emerald-400 font-medium text-[11px] flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Controller is actively receiving input and ready for gaming</span>
+            <span>Receiving live input</span>
           </span>
           <button
             type="button"
             onClick={() => setShowQrWhileConnected(true)}
-            className="text-[11px] text-slate-400 hover:text-cyan-300 transition-colors underline font-mono"
+            className="text-[11px] text-zinc-400 hover:text-sky-300 transition-colors underline"
           >
-            Show QR Code (Add Player 2)
+            Show QR Code
           </button>
         </div>
       </div>
@@ -258,20 +238,16 @@ export const PairingCard: React.FC<PairingCardProps> = ({
   }
 
   return (
-    <div className="bg-gamepad-surface border border-gamepad-border rounded-2xl p-5 flex flex-col justify-between shadow-2xl relative overflow-hidden">
-      {/* Background Cyber Ambient Glow */}
-      <div className="absolute -top-24 -right-24 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
+    <div className="bg-[#14171F] border border-white/10 rounded-2xl p-5 flex flex-col justify-between shadow-lg">
       <div>
-        {/* Top Header & New Code button */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-cyan-950/60 border border-cyan-500/30">
-              <QrCode className="w-4 h-4 text-cyan-400" />
+            <div className="p-1.5 rounded-lg bg-sky-500/15 border border-sky-400/25">
+              <QrCode className="w-4 h-4 text-sky-400" />
             </div>
             <div>
-              <h2 className="font-black text-sm text-white tracking-wider">CONNECT SMARTPHONE</h2>
-              <span className="text-[10px] text-slate-400 font-mono">MULTI-TRANSPORT LINK</span>
+              <h2 className="font-semibold text-sm text-zinc-100">Connect Phone</h2>
+              <span className="text-[11px] text-zinc-400">Wi-Fi, USB, or Bluetooth</span>
             </div>
           </div>
 
@@ -280,61 +256,60 @@ export const PairingCard: React.FC<PairingCardProps> = ({
               <button
                 type="button"
                 onClick={() => setShowQrWhileConnected(false)}
-                className="px-2.5 py-1 rounded-lg bg-emerald-950/60 text-emerald-300 border border-emerald-500/50 text-xs font-bold"
+                className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-medium"
               >
-                Back to Controller
+                Back
               </button>
             )}
             <button
               type="button"
               onClick={onRegenerateToken}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition-all active:scale-95 shadow-sm"
-              title="Generate new pairing token"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0E1117] hover:bg-white/5 text-zinc-300 text-xs border border-white/10 transition-colors"
+              title="Generate new pairing PIN"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-cyan-400" />
-              <span>New Code</span>
+              <RefreshCw className="w-3.5 h-3.5 text-sky-400" />
+              <span>New PIN</span>
             </button>
           </div>
         </div>
 
-        {/* Transport Channel Tabs (Wi-Fi, USB, Bluetooth) */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-900/90 rounded-xl border border-slate-800 mb-4">
+        <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#0E1117] rounded-xl border border-white/10 mb-4">
           <button
             type="button"
             onClick={() => setActiveTab('wifi')}
-            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-colors ${
               activeTab === 'wifi'
-                ? 'bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 shadow-[0_0_12px_rgba(0,240,255,0.25)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                ? 'bg-sky-500/15 border border-sky-400/40 text-sky-300'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             <Wifi className="w-3.5 h-3.5" />
-            <span>Wi-Fi LAN</span>
+            <span>Wi-Fi</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('usb')}
-            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all relative ${
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-colors relative ${
               activeTab === 'usb'
-                ? 'bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.25)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                ? 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-300'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             <Usb className="w-3.5 h-3.5" />
-            <span>USB Wired</span>
+            <span>USB</span>
             {transports?.usb.isCableConnected && (
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping absolute -top-0.5 -right-0.5" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400 absolute top-1 right-1" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('bluetooth')}
-            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-colors ${
               activeTab === 'bluetooth'
-                ? 'bg-blue-500/20 border border-blue-400/60 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.25)]'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                ? 'bg-sky-500/15 border border-sky-400/40 text-sky-300'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             <Bluetooth className="w-3.5 h-3.5" />
@@ -342,53 +317,49 @@ export const PairingCard: React.FC<PairingCardProps> = ({
           </button>
         </div>
 
-        {/* TAB 1: WI-FI / LOCAL NETWORK */}
         {activeTab === 'wifi' && (
           <div>
-            {/* QR Code Container */}
-            <div className="flex flex-col items-center justify-center p-4 bg-gamepad-bg border border-cyan-500/30 rounded-2xl relative group shadow-[0_0_25px_rgba(0,240,255,0.08)]">
+            <div className="flex flex-col items-center justify-center p-4 bg-[#0E1117] border border-white/10 rounded-2xl">
               {qrCodeDataUrl ? (
                 <img
                   src={qrCodeDataUrl}
                   alt="Scan to Pair Controller"
-                  className="w-52 h-52 rounded-xl border border-slate-800 transition-transform group-hover:scale-[1.02]"
+                  className="w-52 h-52 rounded-xl border border-white/10"
                 />
               ) : (
-                <div className="w-52 h-52 flex items-center justify-center text-slate-500 text-xs">
-                  Generating QR Code...
+                <div className="w-52 h-52 flex items-center justify-center text-zinc-500 text-xs">
+                  Generating QR code...
                 </div>
               )}
 
               <div className="mt-2.5 text-center">
-                <span className="text-[11px] text-cyan-300 font-semibold">
-                  Scan with iPhone Camera or Android Camera to connect in 1 second!
+                <span className="text-[11px] text-zinc-300">
+                  Scan with your phone camera to connect
                 </span>
               </div>
             </div>
 
-            {/* 4-Digit Pairing PIN */}
-            <div className="mt-3 p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+            <div className="mt-3 p-3 rounded-xl bg-[#0E1117] border border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-cyan-950/60 border border-cyan-500/30">
-                  <KeyRound className="w-4 h-4 text-cyan-400" />
+                <div className="p-1.5 rounded-lg bg-sky-500/15 border border-sky-400/25">
+                  <KeyRound className="w-4 h-4 text-sky-400" />
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">PAIRING PIN</div>
-                  <div className="text-xl font-black font-mono tracking-widest text-cyan-300">{pin || '----'}</div>
+                  <div className="text-[10px] text-zinc-400 uppercase tracking-wider font-medium">Pairing PIN</div>
+                  <div className="text-xl font-bold font-mono tracking-widest text-zinc-100">{pin || '----'}</div>
                 </div>
               </div>
-              <span className="text-[10px] text-cyan-400/90 font-semibold max-w-[140px] text-right">
-                Enter PIN on phone if prompted
+              <span className="text-[11px] text-zinc-400 max-w-[140px] text-right">
+                Enter if prompted
               </span>
             </div>
 
-            {/* Direct URL */}
-            <div className="mt-2.5 p-2 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center justify-between text-xs font-mono">
-              <div className="truncate text-slate-400 text-[11px] pr-2">{pairingUrl}</div>
+            <div className="mt-2.5 p-2 rounded-xl bg-[#0E1117] border border-white/10 flex items-center justify-between text-xs font-mono">
+              <div className="truncate text-zinc-300 text-[11px] pr-2">{pairingUrl}</div>
               <button
                 type="button"
                 onClick={() => handleCopyUrl(pairingUrl)}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center gap-1 text-[11px] shrink-0"
+                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 transition-colors flex items-center gap-1 text-[11px] shrink-0"
                 title="Copy Pairing URL"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -396,15 +367,15 @@ export const PairingCard: React.FC<PairingCardProps> = ({
             </div>
 
             {httpsPairingUrl && (
-              <div className="mt-2 p-2.5 rounded-xl bg-emerald-950/25 border border-emerald-500/30 flex items-center justify-between text-xs font-mono">
-                <div className="truncate text-emerald-300/90 text-[10px] pr-2">
-                  <span className="font-bold text-emerald-400">GYRO HTTPS: </span>
+              <div className="mt-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between text-xs font-mono">
+                <div className="truncate text-emerald-300 text-[11px] pr-2">
+                  <span className="font-semibold text-emerald-400">Motion HTTPS: </span>
                   {httpsPairingUrl}
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopyUrl(httpsPairingUrl)}
-                  className="p-1.5 rounded-lg bg-emerald-900/40 hover:bg-emerald-800/60 text-emerald-300 transition-colors flex items-center gap-1 text-[11px] shrink-0"
+                  className="p-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 transition-colors flex items-center gap-1 text-[11px] shrink-0"
                   title="Copy Motion/Gyro HTTPS URL"
                 >
                   <Copy className="w-3.5 h-3.5" />
@@ -414,39 +385,37 @@ export const PairingCard: React.FC<PairingCardProps> = ({
           </div>
         )}
 
-        {/* TAB 2: USB WIRED LINK */}
         {activeTab === 'usb' && (
           <div className="space-y-3">
-            {/* USB Live Status Banner */}
             <div
               className={`p-3.5 rounded-xl border flex items-center justify-between ${
                 transports?.usb.isCableConnected
-                  ? 'bg-emerald-950/40 border-emerald-500/60 shadow-[0_0_15px_rgba(52,211,153,0.15)]'
-                  : 'bg-slate-900/80 border-slate-800'
+                  ? 'bg-emerald-500/10 border-emerald-500/35'
+                  : 'bg-[#0E1117] border-white/10'
               }`}
             >
               <div className="flex items-center gap-2.5">
                 <div
                   className={`p-2 rounded-xl border ${
                     transports?.usb.isCableConnected
-                      ? 'bg-emerald-900/40 border-emerald-400/50 text-emerald-300'
-                      : 'bg-slate-800 border-slate-700 text-slate-400'
+                      ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                      : 'bg-[#14171F] border-white/10 text-zinc-400'
                   }`}
                 >
                   <Usb className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <div className="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
                     <span>{transports?.usb.deviceName || 'USB Connection'}</span>
                     {transports?.usb.isCableConnected && (
-                      <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                        DETECTED
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        Detected
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[11px] text-zinc-400">
                     {transports?.usb.isCableConnected
-                      ? 'Sub-millisecond wired gaming (< 0.3ms latency)'
+                      ? 'Direct wired connection ready'
                       : 'Plug in Lightning or USB-C cable'}
                   </div>
                 </div>
@@ -456,7 +425,7 @@ export const PairingCard: React.FC<PairingCardProps> = ({
                 <button
                   type="button"
                   onClick={onRefreshTransports}
-                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition-colors"
+                  className="p-1.5 rounded-lg bg-[#14171F] hover:bg-white/10 text-zinc-300 text-xs border border-white/10 transition-colors"
                   title="Rescan USB devices"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -464,84 +433,79 @@ export const PairingCard: React.FC<PairingCardProps> = ({
               )}
             </div>
 
-            {/* Apple iPhone USB Setup */}
-            <div className="p-3 bg-slate-900/70 border border-slate-800 rounded-xl space-y-2">
+            <div className="p-3 bg-[#0E1117] border border-white/10 rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                  <Smartphone className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Apple iPhone (USB Lightning / USB-C)</span>
+                <span className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
+                  <Smartphone className="w-3.5 h-3.5 text-sky-400" />
+                  <span>iPhone USB</span>
                 </span>
-                <span className="text-[10px] text-cyan-400 font-mono">0.3ms latency</span>
+                <span className="text-[10px] text-zinc-400 font-mono">Wired</span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                1. Connect iPhone with USB cable to Mac.
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
+                1. Plug iPhone into Mac via USB.
                 <br />
-                2. On iPhone, open <strong className="text-slate-200">Settings &gt; Personal Hotspot &gt; Turn ON</strong> (choose <strong className="text-slate-200">&ldquo;USB Only&rdquo;</strong>).
+                2. Turn on <strong className="text-zinc-200">Personal Hotspot</strong> (choose <strong className="text-zinc-200">USB Only</strong>).
                 <br />
-                3. Your Mac immediately establishes a high-speed virtual Ethernet wire!
+                3. Select the USB interface below once it appears.
               </p>
               {usbInterface ? (
                 <button
                   type="button"
                   onClick={() => onSelectInterface && onSelectInterface(usbInterface.address)}
-                  className={`w-full py-1.5 px-3 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-2 ${
+                  className={`w-full py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors flex items-center justify-center gap-2 ${
                     selectedInterface === usbInterface.address
-                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.3)]'
-                      : 'bg-emerald-950/40 border-emerald-600/70 text-emerald-300 hover:bg-emerald-900/50'
+                      ? 'bg-emerald-500/15 border-emerald-400 text-emerald-300'
+                      : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
                   }`}
                 >
                   <Zap className="w-3.5 h-3.5" />
                   <span>
                     {selectedInterface === usbInterface.address
-                      ? `Active: ${usbInterface.address} (Wired)`
-                      : `Switch to USB Link: ${usbInterface.address}`}
+                      ? `Active: ${usbInterface.address}`
+                      : `Use USB Link: ${usbInterface.address}`}
                   </span>
                 </button>
               ) : (
-                <div className="text-[10px] text-slate-500 italic bg-slate-950/60 p-2 rounded-lg">
-                  Tip: When iPhone USB Hotspot is turned ON, the wired interface auto-appears here.
+                <div className="text-[11px] text-zinc-500 bg-[#14171F] p-2 rounded-lg border border-white/5">
+                  Waiting for iPhone USB network interface...
                 </div>
               )}
             </div>
 
-            {/* Android USB Setup & ADB Reverse */}
-            <div className="p-3 bg-slate-900/70 border border-slate-800 rounded-xl space-y-2">
+            <div className="p-3 bg-[#0E1117] border border-white/10 rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
                   <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Android (USB Tethering &amp; ADB Reverse)</span>
+                  <span>Android USB &amp; ADB</span>
                 </span>
-                <span className="text-[10px] text-emerald-400 font-mono">0.2ms latency</span>
+                <span className="text-[10px] text-zinc-400 font-mono">Wired</span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                <strong className="text-slate-200">Mode A (Plug &amp; Play):</strong> On Android, enable{' '}
-                <strong className="text-slate-200">Settings &gt; USB Tethering</strong>.
-                <br />
-                <strong className="text-slate-200">Mode B (1-Click ADB Reverse):</strong> Enable USB Debugging, then click below to map port 8080 through the USB cable:
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
+                Turn on <strong className="text-zinc-200">USB Tethering</strong>, or use USB Debugging with ADB port forwarding:
               </p>
               <button
                 type="button"
                 disabled={usbSettingUp}
                 onClick={handleTriggerAdbReverse}
-                className="w-full py-2 px-3 rounded-lg text-xs font-bold bg-cyan-950/60 border border-cyan-500/70 text-cyan-300 hover:bg-cyan-900/60 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
+                className="w-full py-2 px-3 rounded-lg text-xs font-medium bg-sky-500/15 border border-sky-400/40 text-sky-300 hover:bg-sky-500/25 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <Zap className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{usbSettingUp ? 'Mapping Port...' : 'Map USB Port (adb reverse tcp:8080)'}</span>
+                <Zap className="w-3.5 h-3.5 text-sky-400" />
+                <span>{usbSettingUp ? 'Forwarding port...' : 'Forward USB Port (adb reverse)'}</span>
               </button>
 
               {usbNotice && (
-                <div className="p-2 rounded-lg bg-cyan-950/50 border border-cyan-500/40 text-[10px] text-cyan-300 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <div className="p-2 rounded-lg bg-sky-500/10 border border-sky-400/30 text-[11px] text-sky-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                   <span>{usbNotice}</span>
                 </div>
               )}
 
-              <div className="p-2 bg-slate-950/60 rounded-lg flex items-center justify-between text-[11px] font-mono">
-                <span className="text-slate-400 truncate">Phone URL: http://localhost:8080</span>
+              <div className="p-2 bg-[#14171F] border border-white/5 rounded-lg flex items-center justify-between text-[11px] font-mono">
+                <span className="text-zinc-400 truncate">http://localhost:8080</span>
                 <button
                   type="button"
                   onClick={() => handleCopyUrl(`http://localhost:8080/?host=localhost&port=8080&session=${pin}`)}
-                  className="p-1 rounded bg-slate-800 text-slate-300 hover:text-white"
+                  className="p-1 rounded bg-white/5 text-zinc-300 hover:text-white"
                   title="Copy Android USB URL"
                 >
                   <Copy className="w-3 h-3" />
@@ -551,31 +515,27 @@ export const PairingCard: React.FC<PairingCardProps> = ({
           </div>
         )}
 
-        {/* TAB 3: BLUETOOTH LINK */}
         {activeTab === 'bluetooth' && (
           <div className="space-y-3">
-            {/* Bluetooth State Banner */}
-            <div className="p-3.5 rounded-xl bg-blue-950/30 border border-blue-500/50 flex items-center justify-between">
+            <div className="p-3.5 rounded-xl bg-[#0E1117] border border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-blue-900/40 border border-blue-400/50 text-blue-300">
+                <div className="p-2 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300">
                   <Bluetooth className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <span>Bluetooth Radio</span>
+                  <div className="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+                    <span>Bluetooth PAN</span>
                     <span
-                      className={`px-1.5 py-0.2 rounded text-[9px] font-black uppercase ${
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase ${
                         transports?.bluetooth.isEnabled
-                          ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                          : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                       }`}
                     >
-                      {transports?.bluetooth.isEnabled ? 'ACTIVE' : 'READY'}
+                      {transports?.bluetooth.isEnabled ? 'Active' : 'Ready'}
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-400">
-                    Zero Wi-Fi or router needed • Direct device radio
-                  </div>
+                  <div className="text-[11px] text-zinc-400">Direct link without Wi-Fi</div>
                 </div>
               </div>
 
@@ -583,7 +543,7 @@ export const PairingCard: React.FC<PairingCardProps> = ({
                 <button
                   type="button"
                   onClick={onRefreshTransports}
-                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition-colors"
+                  className="p-1.5 rounded-lg bg-[#14171F] hover:bg-white/10 text-zinc-300 text-xs border border-white/10 transition-colors"
                   title="Rescan Bluetooth state"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -591,80 +551,55 @@ export const PairingCard: React.FC<PairingCardProps> = ({
               )}
             </div>
 
-            {/* Method 1: Bluetooth PAN (Personal Area Network) */}
-            <div className="p-3 bg-slate-900/70 border border-slate-800 rounded-xl space-y-2">
+            <div className="p-3 bg-[#0E1117] border border-white/10 rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Bluetooth PAN Tethering (iPhone &amp; Android)</span>
+                <span className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Bluetooth Tethering</span>
                 </span>
-                <span className="text-[10px] text-blue-400 font-mono">Zero Router</span>
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Works natively in <strong className="text-slate-200">iOS Safari &amp; Android Chrome</strong> without any browser restrictions:
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
+                1. Pair your phone and Mac in Bluetooth settings.
                 <br />
-                1. In computer &amp; phone Bluetooth settings, <strong className="text-slate-200">pair your devices</strong>.
+                2. Turn on <strong className="text-zinc-200">Personal Hotspot</strong> (iPhone) or <strong className="text-zinc-200">Bluetooth Tethering</strong> (Android).
                 <br />
-                2. On iPhone: <strong className="text-slate-200">Settings &gt; Personal Hotspot &gt; Turn ON (Bluetooth)</strong>.
-                <br />
-                &nbsp;&nbsp;&nbsp;On Android: <strong className="text-slate-200">Settings &gt; Bluetooth Tethering &gt; ON</strong>.
-                <br />
-                3. Computer auto-receives a low-latency direct radio link!
+                3. Select the Bluetooth network interface below.
               </p>
 
               {btInterface ? (
                 <button
                   type="button"
                   onClick={() => onSelectInterface && onSelectInterface(btInterface.address)}
-                  className={`w-full py-1.5 px-3 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-2 ${
+                  className={`w-full py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors flex items-center justify-center gap-2 ${
                     selectedInterface === btInterface.address
-                      ? 'bg-blue-500/20 border-blue-400 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.3)]'
-                      : 'bg-blue-950/40 border-blue-600/70 text-blue-300 hover:bg-blue-900/50'
+                      ? 'bg-sky-500/15 border-sky-400 text-sky-300'
+                      : 'bg-sky-500/10 border-sky-500/30 text-sky-300 hover:bg-sky-500/20'
                   }`}
                 >
                   <Bluetooth className="w-3.5 h-3.5" />
                   <span>
                     {selectedInterface === btInterface.address
-                      ? `Active: ${btInterface.address} (Bluetooth PAN)`
-                      : `Switch to Bluetooth Interface: ${btInterface.address}`}
+                      ? `Active: ${btInterface.address}`
+                      : `Use Bluetooth: ${btInterface.address}`}
                   </span>
                 </button>
               ) : (
-                <div className="text-[10px] text-slate-500 italic bg-slate-950/60 p-2 rounded-lg">
-                  Bluetooth PAN interface attaches automatically when phone Bluetooth tethering is enabled.
+                <div className="text-[11px] text-zinc-500 bg-[#14171F] p-2 rounded-lg border border-white/5">
+                  Waiting for Bluetooth PAN interface...
                 </div>
               )}
-            </div>
-
-            {/* Method 2: Web Bluetooth GATT Low-Energy */}
-            <div className="p-3 bg-slate-900/70 border border-slate-800 rounded-xl space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Web Bluetooth GATT (Chrome on Android / PC)</span>
-                </span>
-                <span className="text-[10px] text-cyan-400 font-mono">BLE GATT</span>
-              </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Connect directly through browser Bluetooth GATT without any local IP.
-              </p>
-              <div className="p-2 bg-slate-950/80 rounded-lg text-[10px] font-mono space-y-1 text-slate-400">
-                <div><span className="text-cyan-400">Service UUID:</span> 0000ffe0-0000-1000-8000-00805f9b34fb</div>
-                <div><span className="text-cyan-400">Gamepad State:</span> 0000ffe1-0000-1000-8000-00805f9b34fb</div>
-              </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Network Interface Selection Footer */}
-      <div className="mt-4 pt-3.5 border-t border-slate-800">
-        <label className="text-[11px] text-slate-400 font-semibold flex items-center justify-between mb-2">
+      <div className="mt-4 pt-3.5 border-t border-white/10">
+        <label className="text-[11px] text-zinc-400 font-medium flex items-center justify-between mb-2">
           <span className="flex items-center gap-1.5">
-            <Wifi className="w-3.5 h-3.5 text-cyan-400" />
-            <span>SELECT ACTIVE NETWORK INTERFACE</span>
+            <Wifi className="w-3.5 h-3.5 text-sky-400" />
+            <span>Network Interface</span>
           </span>
-          <span className="text-[10px] text-cyan-400 font-mono">Current: {selectedInterface}</span>
+          <span className="text-[10px] text-zinc-400 font-mono">{selectedInterface}</span>
         </label>
         <div className="flex flex-wrap gap-1.5">
           {interfaces.map((iface) => (
@@ -672,15 +607,15 @@ export const PairingCard: React.FC<PairingCardProps> = ({
               key={iface.address}
               type="button"
               onClick={() => onSelectInterface && onSelectInterface(iface.address)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-all flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-colors flex items-center gap-1.5 ${
                 iface.address === selectedInterface
-                  ? 'border-cyan-400 bg-cyan-950/60 text-cyan-300 font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]'
-                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                  ? 'border-sky-400/60 bg-sky-500/15 text-sky-300 font-semibold'
+                  : 'border-white/10 bg-[#0E1117] text-zinc-400 hover:border-white/20 hover:text-zinc-200'
               }`}
             >
               {iface.type === 'usb' && <Usb className="w-3 h-3 text-emerald-400" />}
-              {iface.type === 'bluetooth' && <Bluetooth className="w-3 h-3 text-blue-400" />}
-              {iface.type === 'wifi' && <Wifi className="w-3 h-3 text-cyan-400" />}
+              {iface.type === 'bluetooth' && <Bluetooth className="w-3 h-3 text-sky-400" />}
+              {iface.type === 'wifi' && <Wifi className="w-3 h-3 text-sky-400" />}
               <span>
                 {iface.name}: {iface.address} {iface.address === selectedInterface ? '✓' : ''}
               </span>

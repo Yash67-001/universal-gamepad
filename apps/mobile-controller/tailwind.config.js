@@ -8,17 +8,15 @@ export default {
     extend: {
       colors: {
         gamepad: {
-          bg: '#0A0D14',
-          surface: '#121722',
-          border: '#1F293D',
-          accent: '#00F0FF',
-          accentHover: '#33F3FF',
-          purple: '#8B5CF6',
-          danger: '#EF4444',
-          success: '#10B981',
+          bg: '#0B0D11',
+          surface: '#14171F',
+          border: '#252A36',
+          accent: '#38BDF8',
+          accentHover: '#7DD3FC',
+          indigo: '#6366F1',
+          danger: '#F43F5E',
+          success: '#22C55E',
           warning: '#F59E0B',
-          buttonBg: 'rgba(255, 255, 255, 0.08)',
-          buttonActive: 'rgba(0, 240, 255, 0.35)',
         }
       },
       fontFamily: {

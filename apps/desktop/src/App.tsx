@@ -26,7 +26,7 @@ export const App: React.FC = () => {
   const wsRef = useRef<WebSocket | null>(null);
   const prevStatusRef = useRef<string>('waiting');
 
-  // Play high-tech audio chime on successful controller connection
+  // Brief connection sound on initial pairing
   const playConnectChime = useCallback(() => {
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
@@ -34,17 +34,16 @@ export const App: React.FC = () => {
       const ctx = new AudioCtx();
       const now = ctx.currentTime;
 
-      // Dual-tone harmonic chime
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
       const gain = ctx.createGain();
 
       osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(587.33, now); // D5
-      osc1.frequency.setValueAtTime(880.00, now + 0.12); // A5
+      osc1.frequency.setValueAtTime(587.33, now);
+      osc1.frequency.setValueAtTime(880.00, now + 0.12);
 
       osc2.type = 'triangle';
-      osc2.frequency.setValueAtTime(1174.66, now + 0.12); // D6 harmonic
+      osc2.frequency.setValueAtTime(1174.66, now + 0.12);
 
       gain.gain.setValueAtTime(0, now);
       gain.gain.linearRampToValueAtTime(0.2, now + 0.03);
@@ -220,7 +219,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gamepad-bg text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#0B0D11] text-zinc-100 flex flex-col font-sans">
       <Header
         status={dashboardData?.status || 'waiting'}
         driverReport={dashboardData?.driverReport}

@@ -26,7 +26,6 @@ import { OrientationPrompt } from './components/OrientationPrompt';
 import { QuickSettingsModal } from './components/QuickSettingsModal';
 import { PinEntryScreen } from './components/PinEntryScreen';
 import { SafariFullscreenModal } from './components/SafariFullscreenModal';
-import { BootSequence } from './components/BootSequence';
 
 export const App: React.FC = () => {
   const caps = useRef(detectDeviceCapabilities());
@@ -36,11 +35,6 @@ export const App: React.FC = () => {
   const controllerStateRef = useRef<ControllerState>(
     JSON.parse(JSON.stringify(INITIAL_CONTROLLER_STATE))
   );
-
-  const [showBootAnimation, setShowBootAnimation] = useState(true);
-  const handleBootComplete = useCallback(() => {
-    setShowBootAnimation(false);
-  }, []);
 
   const [layout, setLayout] = useState<ControllerProfileType>('xbox');
   const [leftStickConfig, setLeftStickConfig] = useState<JoystickConfig>(DEFAULT_PROFILES.xbox.leftStick);
@@ -481,6 +475,14 @@ export const App: React.FC = () => {
     window.location.href = `https://${host}:8443/?${query.toString()}`;
   }, [serverParams.host, serverParams.session]);
 
+  const handleCycleMotionMode = useCallback(() => {
+    setMotionConfig((prev) => {
+      const order: Array<'steering' | 'aim' | 'mouse'> = ['steering', 'aim', 'mouse'];
+      const nextMode = order[(order.indexOf(prev.mode) + 1) % order.length];
+      return { ...prev, mode: nextMode };
+    });
+  }, []);
+
   const handleLeftStickMove = useCallback(
     (x: number, y: number) => {
       manualAxesRef.current.leftX = x;
@@ -530,7 +532,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className="w-full h-full flex flex-col justify-between bg-slate-950 text-slate-100 select-none overflow-hidden"
+      className="w-full h-full flex flex-col justify-between bg-[#0B0D11] text-zinc-100 select-none overflow-hidden"
       style={{
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
@@ -539,14 +541,6 @@ export const App: React.FC = () => {
       }}
     >
       <OrientationPrompt />
-
-      {/* Crazy Console Power-Up / Boot-Up Animation Sequence */}
-      {showBootAnimation && (
-        <BootSequence
-          onComplete={handleBootComplete}
-          isIOS={isIOS}
-        />
-      )}
 
       {/* Show PIN Entry Screen whenever disconnected or authenticating */}
       {effectiveStatus !== 'connected' && (
@@ -592,41 +586,69 @@ export const App: React.FC = () => {
         />
       </TriggerBar>
 
-      {/* Main Controller Body: Left Wing Pod, Center Console & Touchpad, Right Wing Pod */}
+      {/* Motion Live Bar (only shown when Motion mode is active) */}
+      {motionConfig.enabled && (
+        <div className="mx-auto mt-1 flex items-center gap-2 px-3 py-1 rounded-full bg-[#14171F] border border-white/10 text-[11px] shadow-md z-10">
+          <button
+            type="button"
+            onClick={handleCycleMotionMode}
+            className="flex items-center gap-1.5 font-semibold text-sky-400 active:scale-95"
+            title="Tap to switch motion mode"
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                motionTelemetry.sensorReceiving ? 'bg-emerald-400' : 'bg-amber-400'
+              }`}
+            />
+            <span>
+              {motionConfig.mode === 'steering'
+                ? 'Steer'
+                : motionConfig.mode === 'aim'
+                ? 'Aim'
+                : 'Air Mouse'}
+            </span>
+          </button>
+
+          <span className="text-zinc-600">|</span>
+
+          {motionTelemetry.needsHttps ? (
+            <button
+              type="button"
+              onClick={handleSwitchToHttps}
+              className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 font-medium active:scale-95"
+            >
+              Switch to HTTPS (8443)
+            </button>
+          ) : (
+            <span className="font-mono text-zinc-300 tabular-nums w-10 text-center">
+              {motionTelemetry.rollDeg > 0 ? `+${Math.round(motionTelemetry.rollDeg)}` : Math.round(motionTelemetry.rollDeg)}°
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={recenterMotion}
+            className="px-2 py-0.5 rounded-md bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 font-medium active:scale-95"
+          >
+            Zero
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleMotion}
+            className="px-2 py-0.5 rounded-md bg-white/5 hover:bg-white/10 text-zinc-400 font-medium active:scale-95"
+          >
+            Off
+          </button>
+        </div>
+      )}
+
+      {/* Main Controller Body: Left Pod, Center Controls, Right Pod */}
       <div className="flex-1 flex items-center justify-between px-2 sm:px-6 py-1 sm:py-2 gap-2 relative overflow-hidden box-border max-w-full">
-        {/* Futuristic Laser Reticle Background Underglow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,240,255,0.06)_0%,transparent_70%)] pointer-events-none" />
-
-        {/* Cyber Chassis Interconnect Bus Lines (Visual continuity across pods) */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-25 overflow-visible">
-          <defs>
-            <linearGradient id="bus-glow" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#00F0FF" stopOpacity="0.8" />
-              <stop offset="50%" stopColor="#A855F7" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.8" />
-            </linearGradient>
-          </defs>
-          <line x1="5%" y1="50%" x2="95%" y2="50%" stroke="url(#bus-glow)" strokeWidth="1" strokeDasharray="6 4" />
-        </svg>
-
-        {/* Left Side Cyber Grip Glow Runner */}
-        <div className="absolute left-0 top-1/4 bottom-1/4 w-1.5 bg-gradient-to-b from-transparent via-cyan-400 to-transparent opacity-60 rounded-r shadow-[0_0_15px_rgba(0,240,255,1)] pointer-events-none animate-pulse" />
-
-        {/* Right Side Cyber Grip Glow Runner */}
-        <div className="absolute right-0 top-1/4 bottom-1/4 w-1.5 bg-gradient-to-b from-transparent via-fuchsia-400 to-transparent opacity-60 rounded-l shadow-[0_0_15px_rgba(232,121,249,1)] pointer-events-none animate-pulse" />
-
-        {/* Cyber Cockpit Corner HUD Labels */}
-        <div className="absolute top-1 left-4 text-[7px] font-mono font-bold text-cyan-400/50 tracking-widest pointer-events-none select-none">
-          [ POD-L // 120HZ ]
-        </div>
-        <div className="absolute top-1 right-4 text-[7px] font-mono font-bold text-fuchsia-400/50 tracking-widest pointer-events-none select-none">
-          [ POD-R // ARMED ]
-        </div>
-
-        {/* Left Wing Pod: D-Pad & Left Analog Stick */}
+        {/* Left Pod: D-Pad & Left Analog Stick */}
         <div
           style={{ maxWidth: `${maxPodWidth}px` }}
-          className="flex items-center justify-around gap-2 sm:gap-3 bg-gradient-to-b from-[#131D31]/95 via-[#0B1220]/98 to-[#050811]/100 px-3 py-2 sm:px-4 sm:py-3 rounded-3xl sm:rounded-[2rem] border border-cyan-500/30 backdrop-blur-md shadow-[0_16px_40px_rgba(0,0,0,0.85),inset_0_1px_1px_rgba(255,255,255,0.18)] ring-1 ring-cyan-400/10 shrink-0 transition-transform h-[86%] max-h-[250px]"
+          className="flex items-center justify-around gap-2 sm:gap-3 surface-panel px-3 py-2 sm:px-4 sm:py-3 rounded-3xl sm:rounded-[2rem] shrink-0 transition-transform h-[86%] max-h-[250px]"
         >
           <DPad onDirectionChange={handleDirectionChange} size={dpadSize} isIOS={isIOS} />
           <AnalogJoystick
@@ -640,7 +662,7 @@ export const App: React.FC = () => {
           />
         </div>
 
-        {/* Center Column: System Controls & Pop-Out Trackpad Button */}
+        {/* Center Column: System Controls & Touchpad */}
         <div className="flex flex-col items-center justify-center z-10 px-1 shrink-0">
           <CenterControls
             onButtonChange={handleCenterButtonChange}
@@ -651,15 +673,14 @@ export const App: React.FC = () => {
             onRecenterMotion={recenterMotion}
             motionEnabled={motionConfig.enabled}
             motionMode={motionConfig.mode}
-            onReplayBoot={() => setShowBootAnimation(true)}
             isIOS={isIOS}
           />
         </div>
 
-        {/* Right Wing Pod: Right Analog Stick & Action Buttons (ABXY) */}
+        {/* Right Pod: Right Analog Stick & Action Buttons */}
         <div
           style={{ maxWidth: `${maxPodWidth}px` }}
-          className="flex items-center justify-around gap-2 sm:gap-3 bg-gradient-to-b from-[#1E1431]/95 via-[#110B20]/98 to-[#070411]/100 px-3 py-2 sm:px-4 sm:py-3 rounded-3xl sm:rounded-[2rem] border border-fuchsia-500/30 backdrop-blur-md shadow-[0_16px_40px_rgba(0,0,0,0.85),inset_0_1px_1px_rgba(255,255,255,0.18)] ring-1 ring-fuchsia-400/10 shrink-0 transition-transform h-[86%] max-h-[250px]"
+          className="flex items-center justify-around gap-2 sm:gap-3 surface-panel px-3 py-2 sm:px-4 sm:py-3 rounded-3xl sm:rounded-[2rem] shrink-0 transition-transform h-[86%] max-h-[250px]"
         >
           <AnalogJoystick
             label="RS"
@@ -707,7 +728,6 @@ export const App: React.FC = () => {
         onSwitchToHttps={handleSwitchToHttps}
         hapticEnabled={hapticEnabled}
         onHapticToggle={setHapticEnabled}
-        onReplayBoot={() => setShowBootAnimation(true)}
         isIOS={isIOS}
         isPWA={isPWA}
       />

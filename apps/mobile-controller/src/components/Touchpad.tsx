@@ -38,7 +38,7 @@ export const Touchpad: React.FC<TouchpadProps> = ({
   const [isHovered, setIsHovered] = useState(false);
   const [leftClickDown, setLeftClickDown] = useState(false);
   const [rightClickDown, setRightClickDown] = useState(false);
-  const [telemetry, setTelemetry] = useState<string>('AIM // READY');
+  const [telemetry, setTelemetry] = useState<string>('Ready');
 
   // Reticle feedback DOM ref for 120Hz smooth zero-react-render tracking
   const reticleRef = useRef<HTMLDivElement>(null);
@@ -91,14 +91,14 @@ export const Touchpad: React.FC<TouchpadProps> = ({
       const relativeX = (clientX - rect.left) / rect.width;
       if (relativeX > 0.85) {
         onMouseScroll(-rawDy * 3.5);
-        setTelemetry(`SCROLL // ${(-rawDy).toFixed(0)}px`);
+        setTelemetry(`Scroll ${(-rawDy).toFixed(0)}px`);
         return;
       }
     }
 
     onMouseMove(scaledDx, scaledDy);
     setTelemetry(
-      `DX: ${scaledDx > 0 ? '+' : ''}${scaledDx.toFixed(0)}  DY: ${scaledDy > 0 ? '+' : ''}${scaledDy.toFixed(0)}`
+      `${scaledDx > 0 ? '+' : ''}${scaledDx.toFixed(0)}, ${scaledDy > 0 ? '+' : ''}${scaledDy.toFixed(0)}`
     );
 
     if (reticleRef.current && padRef.current) {
@@ -125,15 +125,15 @@ export const Touchpad: React.FC<TouchpadProps> = ({
         triggerHaptic('heavy', 1.0, isIOS);
         onMouseClick('right', true);
         setTimeout(() => onMouseClick('right', false), 45);
-        setTelemetry('2-FINGER // RIGHT CLICK');
+        setTelemetry('Right Click');
       } else {
         triggerHaptic('heavy', 1.0, isIOS);
         onMouseClick('left', true);
         setTimeout(() => onMouseClick('left', false), 45);
-        setTelemetry('LEFT TAP // CLICK');
+        setTelemetry('Left Click');
       }
     } else {
-      setTelemetry('AIM // IDLE');
+      setTelemetry('Ready');
     }
   };
 
@@ -251,24 +251,24 @@ export const Touchpad: React.FC<TouchpadProps> = ({
   return (
     <div
       style={{ width, height }}
-      className="flex flex-col rounded-2xl border border-cyan-500/40 bg-gradient-to-b from-[#0F172A]/95 via-[#0A0F1D]/98 to-[#050811]/100 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.85),inset_0_1px_1px_rgba(255,255,255,0.15)] overflow-hidden select-none touch-none relative"
+      className="flex flex-col rounded-2xl border border-white/10 bg-[#14171F] overflow-hidden select-none touch-none relative"
     >
       {/* Top Trackpad Header Strip */}
-      <div className="w-full flex items-center justify-between px-2.5 py-1 bg-slate-900/80 border-b border-cyan-500/20 text-[9px] font-mono">
-        <div className="flex items-center gap-1.5 text-cyan-300">
-          <MousePointer className="w-3 h-3 text-cyan-400" />
-          <span className="font-black tracking-wider">TRACKPAD</span>
-          <span className="text-slate-500">•</span>
-          <span className="text-[8px] text-cyan-400/80 font-bold">{telemetry}</span>
+      <div className="w-full flex items-center justify-between px-3 py-1.5 bg-[#10131A] border-b border-white/10 text-[10px]">
+        <div className="flex items-center gap-1.5 text-zinc-200">
+          <MousePointer className="w-3 h-3 text-sky-400" />
+          <span className="font-semibold">Trackpad</span>
+          <span className="text-zinc-600">·</span>
+          <span className="text-zinc-400 font-mono text-[10px]">{telemetry}</span>
         </div>
 
-        <div className="flex items-center gap-1">
-          <span className="text-[8px] text-slate-400 hidden sm:inline">TAP = CLICK • 2-TAP = RIGHT</span>
+        <div className="flex items-center gap-2">
+          <span className="text-[9px] text-zinc-500 hidden sm:inline">Tap = Click · 2-Finger = Right</span>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-0.5 rounded text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
               title="Close Trackpad"
             >
               <X className="w-3.5 h-3.5" />
@@ -289,40 +289,28 @@ export const Touchpad: React.FC<TouchpadProps> = ({
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchCancel}
         className={`flex-1 relative touch-none cursor-crosshair overflow-hidden transition-colors ${
-          isHovered
-            ? 'bg-cyan-950/20 shadow-[inset_0_0_20px_rgba(0,240,255,0.15)]'
-            : 'bg-transparent'
+          isHovered ? 'bg-sky-500/5' : 'bg-[#0E1117]'
         }`}
       >
-        {/* Futuristic Laser Crosshair Grid */}
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(0,240,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.03)_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
-
-        {/* Center Aiming Reticle */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20">
-          <div className="w-16 h-16 rounded-full border border-dashed border-cyan-400" />
-          <div className="absolute w-2 h-2 rounded-full bg-cyan-400" />
-        </div>
-
-        {/* 120Hz GPU Laser Reticle that follows finger */}
+        {/* Subtle touch indicator dot */}
         <div
           ref={reticleRef}
           style={{ transform: 'translate3d(0px, 0px, 0)', opacity: 0 }}
-          className="absolute -top-3 -left-3 w-6 h-6 rounded-full border border-cyan-300 shadow-[0_0_12px_rgba(0,240,255,1)] pointer-events-none transition-opacity duration-150 z-20 flex items-center justify-center"
+          className="absolute -top-3 -left-3 w-6 h-6 rounded-full border border-sky-400/70 bg-sky-400/15 pointer-events-none transition-opacity duration-150 z-20 flex items-center justify-center"
         >
-          <div className="w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_6px_white]" />
+          <div className="w-1.5 h-1.5 rounded-full bg-white" />
         </div>
 
-        {/* Right Edge Scroll Indicator Strip */}
-        <div className="absolute right-0 top-0 bottom-0 w-[14%] bg-gradient-to-l from-cyan-950/40 to-transparent border-l border-cyan-500/10 pointer-events-none flex flex-col items-center justify-between py-2 text-[7px] text-cyan-400/40 font-mono font-bold">
-          <ChevronUp className="w-2.5 h-2.5 text-cyan-400/50" />
-          <span className="rotate-90 tracking-widest">SCROLL</span>
-          <ChevronDown className="w-2.5 h-2.5 text-cyan-400/50" />
+        {/* Right Edge Scroll Strip */}
+        <div className="absolute right-0 top-0 bottom-0 w-[14%] bg-white/[0.02] border-l border-white/5 pointer-events-none flex flex-col items-center justify-between py-2 text-[8px] text-zinc-500 font-medium">
+          <ChevronUp className="w-3 h-3" />
+          <span className="rotate-90 tracking-widest uppercase">Scroll</span>
+          <ChevronDown className="w-3 h-3" />
         </div>
       </div>
 
-      {/* Bottom Physical Click Bar: Left Click and Right Click */}
-      <div className="w-full flex items-stretch border-t border-slate-800 bg-[#070B14]">
-        {/* Left Click Trigger Button */}
+      {/* Bottom Click Bar */}
+      <div className="w-full flex items-stretch border-t border-white/10 bg-[#10131A]">
         <button
           type="button"
           onPointerDown={(e) => {
@@ -366,17 +354,15 @@ export const Touchpad: React.FC<TouchpadProps> = ({
             leftTouchId.current = null;
             triggerLeftUp();
           }}
-          className={`flex-1 py-1.5 flex items-center justify-center gap-1.5 text-[9px] font-black font-mono tracking-wider border-r border-slate-800 select-none touch-none transition-all ${
+          className={`flex-1 py-2 flex items-center justify-center gap-1.5 text-[10px] font-semibold border-r border-white/10 select-none touch-none transition-colors ${
             leftClickDown
-              ? 'bg-gradient-to-r from-cyan-400 to-cyan-500 text-slate-950 shadow-[0_0_15px_rgba(0,240,255,1)] scale-[0.98]'
-              : 'bg-[#0E1524]/90 text-cyan-300 hover:text-white hover:bg-cyan-950/40 active:scale-[0.98]'
+              ? 'bg-sky-400 text-slate-950'
+              : 'bg-[#161922] text-zinc-200 hover:bg-[#1E2330]'
           }`}
         >
-          <div className={`w-1.5 h-1.5 rounded-full ${leftClickDown ? 'bg-black' : 'bg-cyan-400'}`} />
-          <span>LEFT CLICK</span>
+          <span>Left Click</span>
         </button>
 
-        {/* Right Click Trigger Button */}
         <button
           type="button"
           onPointerDown={(e) => {
@@ -420,14 +406,13 @@ export const Touchpad: React.FC<TouchpadProps> = ({
             rightTouchId.current = null;
             triggerRightUp();
           }}
-          className={`flex-1 py-1.5 flex items-center justify-center gap-1.5 text-[9px] font-black font-mono tracking-wider select-none touch-none transition-all ${
+          className={`flex-1 py-2 flex items-center justify-center gap-1.5 text-[10px] font-semibold select-none touch-none transition-colors ${
             rightClickDown
-              ? 'bg-gradient-to-r from-fuchsia-400 to-fuchsia-500 text-white shadow-[0_0_15px_rgba(232,121,249,1)] scale-[0.98]'
-              : 'bg-[#0E1524]/90 text-fuchsia-300 hover:text-white hover:bg-fuchsia-950/40 active:scale-[0.98]'
+              ? 'bg-sky-400 text-slate-950'
+              : 'bg-[#161922] text-zinc-200 hover:bg-[#1E2330]'
           }`}
         >
-          <div className={`w-1.5 h-1.5 rounded-full ${rightClickDown ? 'bg-white' : 'bg-fuchsia-400'}`} />
-          <span>RIGHT CLICK</span>
+          <span>Right Click</span>
         </button>
       </div>
     </div>

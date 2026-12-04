@@ -4,7 +4,7 @@
 
 @layer base {
   body {
-    @apply bg-gamepad-bg text-slate-100;
+    @apply bg-[#0B0D11] text-zinc-100;
     -webkit-font-smoothing: antialiased;
   }
 }

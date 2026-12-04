@@ -14,41 +14,41 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
   const profiles: { id: ControllerProfileType; label: string; desc: string }[] = [
     {
       id: 'xbox',
-      label: 'Xbox 360 / Wireless',
-      desc: 'Standard XInput layout for 99% of modern PC games and Steam',
+      label: 'Xbox',
+      desc: 'Standard ABXY layout for PC and browser games',
     },
     {
       id: 'playstation',
-      label: 'PlayStation DualShock',
-      desc: 'Classic Cross/Circle/Square/Triangle layout',
+      label: 'PlayStation',
+      desc: 'Cross, Circle, Square, Triangle face buttons',
     },
     {
       id: 'nintendo',
-      label: 'Nintendo Pro Layout',
-      desc: 'Inverted A/B and X/Y face button orientation',
+      label: 'Nintendo',
+      desc: 'Swapped A/B and X/Y face buttons',
     },
     {
       id: 'racing',
-      label: 'Racing & Driving Rig',
-      desc: 'Highway Rush & racing games (GAS, BRK, NITRO, CAM)',
+      label: 'Racing',
+      desc: 'GAS, BRK, NITRO, and CAM controls',
     },
     {
       id: 'arcade',
-      label: 'Retro Arcade Fighter',
-      desc: 'Classic 4-button arcade layout (1, 2, 3, 4)',
+      label: 'Arcade',
+      desc: 'Numbered 1–4 fighter buttons',
     },
     {
       id: 'kbm',
-      label: 'WASD & Mouse Look (Mode B)',
-      desc: 'Keyboard & mouse emulation for web or non-gamepad titles',
+      label: 'Keyboard & Mouse',
+      desc: 'WASD movement and mouse actions',
     },
   ];
 
   return (
-    <div className="bg-gamepad-surface border border-gamepad-border rounded-2xl p-6 shadow-xl">
+    <div className="bg-[#14171F] border border-white/10 rounded-2xl p-6 shadow-lg">
       <div className="flex items-center gap-2 mb-4">
-        <Settings2 className="w-5 h-5 text-cyan-400" />
-        <h2 className="font-bold text-base text-white tracking-wide">ACTIVE CONTROLLER PROFILE</h2>
+        <Settings2 className="w-4 h-4 text-sky-400" />
+        <h2 className="font-semibold text-sm text-zinc-100">Controller Profile</h2>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -57,16 +57,16 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
             key={p.id}
             type="button"
             onClick={() => onSelectProfile(p.id)}
-            className={`p-3.5 rounded-xl border text-left transition-all ${
+            className={`p-3.5 rounded-xl border text-left transition-colors ${
               currentProfile === p.id
-                ? 'border-cyan-400 bg-cyan-950/30 shadow-[0_0_15px_rgba(0,240,255,0.2)]'
-                : 'border-slate-800 bg-slate-900/60 hover:border-slate-700 text-slate-400'
+                ? 'border-sky-400/60 bg-sky-500/10'
+                : 'border-white/10 bg-[#0E1117] hover:border-white/20 text-zinc-400'
             }`}
           >
-            <div className={`font-bold text-xs ${currentProfile === p.id ? 'text-cyan-300' : 'text-slate-200'}`}>
+            <div className={`font-semibold text-xs ${currentProfile === p.id ? 'text-sky-300' : 'text-zinc-200'}`}>
               {p.label}
             </div>
-            <div className="text-[10px] text-slate-500 mt-1 leading-snug">{p.desc}</div>
+            <div className="text-[11px] text-zinc-400 mt-1 leading-snug">{p.desc}</div>
           </button>
         ))}
       </div>

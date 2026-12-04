@@ -29,7 +29,7 @@ export const TouchpadModal: React.FC<TouchpadModalProps> = ({
       {/* Floating Modal Window - Does not affect layout of underlying controller */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-[380px] max-w-[92vw] h-[210px] max-h-[85vh] rounded-3xl border-2 border-cyan-400/70 bg-[#070C18]/95 shadow-[0_20px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(0,240,255,0.25)] flex flex-col overflow-hidden relative"
+        className="w-[380px] max-w-[92vw] h-[215px] max-h-[85vh] rounded-2xl border border-white/15 bg-[#14171F] shadow-2xl flex flex-col overflow-hidden relative"
       >
         <Touchpad
           onMouseMove={onMouseMove}

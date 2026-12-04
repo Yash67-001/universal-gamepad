@@ -214,68 +214,59 @@ export const DPad: React.FC<DPadProps> = ({ onDirectionChange, size = 155, isIOS
       style={{ width: `${size}px`, height: `${size}px` }}
       className="relative select-none touch-none flex items-center justify-center p-1 shrink-0"
     >
-      {/* Outer Halo Glow when active */}
-      {isAnyActive && (
-        <div className="absolute inset-0 rounded-full bg-cyan-400/20 blur-xl pointer-events-none animate-pulse" />
-      )}
+      {/* Molded Cross Pad */}
+      <div className="absolute w-[34%] h-[86%] bg-[#171A23] rounded-xl border border-white/10 shadow-md" />
+      <div className="absolute h-[34%] w-[86%] bg-[#171A23] rounded-xl border border-white/10 shadow-md" />
 
-      {/* Cross Beveled Molded Chassis with Chamfered Highlights */}
-      <div className="absolute w-[34%] h-[86%] bg-gradient-to-b from-[#24314A] via-[#0E1524] to-[#070B14] rounded-xl border border-slate-700/80 shadow-[0_6px_16px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.2)]" />
-      <div className="absolute h-[34%] w-[86%] bg-gradient-to-r from-[#24314A] via-[#0E1524] to-[#070B14] rounded-xl border border-slate-700/80 shadow-[0_6px_16px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.2)]" />
-
-      {/* Up Wing */}
+      {/* Up */}
       <div
-        className={`absolute top-[7%] w-[34%] h-[29%] rounded-t-xl flex flex-col items-center justify-center transition-all ${
+        className={`absolute top-[7%] w-[34%] h-[29%] rounded-t-xl flex items-center justify-center transition-all ${
           activeDirs.up
-            ? 'bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 shadow-[0_0_25px_rgba(0,240,255,1)] scale-95 border-t border-cyan-200'
-            : 'text-slate-400 hover:text-slate-200'
+            ? 'bg-sky-400 text-slate-950 scale-95'
+            : 'text-zinc-400'
         }`}
       >
-        <span className="font-black text-xs tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">▲</span>
-        <div className={`w-2.5 h-0.5 mt-0.5 rounded-full ${activeDirs.up ? 'bg-white shadow-[0_0_8px_white]' : 'bg-slate-700/60'}`} />
+        <span className="font-bold text-xs">▲</span>
       </div>
 
-      {/* Down Wing */}
+      {/* Down */}
       <div
-        className={`absolute bottom-[7%] w-[34%] h-[29%] rounded-b-xl flex flex-col items-center justify-center transition-all ${
+        className={`absolute bottom-[7%] w-[34%] h-[29%] rounded-b-xl flex items-center justify-center transition-all ${
           activeDirs.down
-            ? 'bg-gradient-to-t from-cyan-400 to-cyan-600 text-slate-950 shadow-[0_0_25px_rgba(0,240,255,1)] scale-95 border-b border-cyan-200'
-            : 'text-slate-400 hover:text-slate-200'
+            ? 'bg-sky-400 text-slate-950 scale-95'
+            : 'text-zinc-400'
         }`}
       >
-        <div className={`w-2.5 h-0.5 mb-0.5 rounded-full ${activeDirs.down ? 'bg-white shadow-[0_0_8px_white]' : 'bg-slate-700/60'}`} />
-        <span className="font-black text-xs tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">▼</span>
+        <span className="font-bold text-xs">▼</span>
       </div>
 
-      {/* Left Wing */}
+      {/* Left */}
       <div
         className={`absolute left-[7%] h-[34%] w-[29%] rounded-l-xl flex items-center justify-center transition-all ${
           activeDirs.left
-            ? 'bg-gradient-to-r from-cyan-400 to-cyan-600 text-slate-950 shadow-[0_0_25px_rgba(0,240,255,1)] scale-95 border-l border-cyan-200'
-            : 'text-slate-400 hover:text-slate-200'
+            ? 'bg-sky-400 text-slate-950 scale-95'
+            : 'text-zinc-400'
         }`}
       >
-        <span className="font-black text-xs tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">◀</span>
+        <span className="font-bold text-xs">◀</span>
       </div>
 
-      {/* Right Wing */}
+      {/* Right */}
       <div
         className={`absolute right-[7%] h-[34%] w-[29%] rounded-r-xl flex items-center justify-center transition-all ${
           activeDirs.right
-            ? 'bg-gradient-to-l from-cyan-400 to-cyan-600 text-slate-950 shadow-[0_0_25px_rgba(0,240,255,1)] scale-95 border-r border-cyan-200'
-            : 'text-slate-400 hover:text-slate-200'
+            ? 'bg-sky-400 text-slate-950 scale-95'
+            : 'text-zinc-400'
         }`}
       >
-        <span className="font-black text-xs tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">▶</span>
+        <span className="font-bold text-xs">▶</span>
       </div>
 
-      {/* Center Pivot with Concentric Laser Ring */}
-      <div className="absolute w-[28%] h-[28%] rounded-full bg-gradient-to-br from-[#1E283D] to-[#080D18] border border-slate-700/90 flex items-center justify-center pointer-events-none shadow-inner">
+      {/* Center Pivot */}
+      <div className="absolute w-[28%] h-[28%] rounded-full bg-[#11141B] border border-white/10 flex items-center justify-center pointer-events-none">
         <div
-          className={`w-2.5 h-2.5 rounded-full transition-all ${
-            isAnyActive
-              ? 'bg-cyan-400 shadow-[0_0_12px_rgba(0,240,255,1)] scale-110'
-              : 'bg-cyan-500/30 border border-cyan-400/50'
+          className={`w-2 h-2 rounded-full transition-colors ${
+            isAnyActive ? 'bg-sky-400' : 'bg-zinc-700'
           }`}
         />
       </div>

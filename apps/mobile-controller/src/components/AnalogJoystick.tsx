@@ -269,7 +269,7 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
       style={{ width: `${size}px`, height: `${size}px` }}
       className="relative select-none touch-none flex items-center justify-center shrink-0"
     >
-      {/* Outer Pod with Cyber Ring & Knurled Bevel */}
+      {/* Outer Stick Well */}
       <div
         ref={containerRef}
         onPointerDown={handlePointerDown}
@@ -281,64 +281,45 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
         style={{ width: `${size}px`, height: `${size}px` }}
-        className={`relative rounded-full transition-colors duration-150 touch-none flex items-center justify-center p-1.5 knurled-edge ${
+        className={`relative rounded-full transition-colors duration-150 touch-none flex items-center justify-center p-1.5 stick-well ${
           isPressed
-            ? 'border-2 border-cyan-400 glow-cyan-intense bg-[#0A1220]/90'
-            : 'border border-slate-700/60 bg-[#070B14]/80 shadow-[0_12px_30px_rgba(0,0,0,0.8)]'
+            ? 'border border-sky-400/60'
+            : 'border border-white/10'
         }`}
       >
-        {/* Futuristic Radar Concentric Rings */}
-        <div className="absolute inset-2 rounded-full border border-slate-800/80 pointer-events-none" />
-        <div className="absolute inset-6 rounded-full border border-slate-800/40 pointer-events-none" />
+        <div className="absolute inset-2 rounded-full border border-white/[0.04] pointer-events-none" />
+        <div className="absolute inset-6 rounded-full border border-white/[0.03] pointer-events-none" />
 
-        {/* Ambient Laser Sweep Radar Beam */}
-        <div className="absolute inset-0 rounded-full overflow-hidden pointer-events-none opacity-20">
-          <div className="w-full h-full bg-gradient-to-tr from-cyan-500/20 via-transparent to-transparent animate-laser-sweep" />
-        </div>
+        {/* Directional Alignment Ticks */}
+        <div className="absolute top-1.5 w-1.5 h-0.5 bg-zinc-600 rounded-full pointer-events-none" />
+        <div className="absolute bottom-1.5 w-1.5 h-0.5 bg-zinc-600 rounded-full pointer-events-none" />
+        <div className="absolute left-1.5 w-0.5 h-1.5 bg-zinc-600 rounded-full pointer-events-none" />
+        <div className="absolute right-1.5 w-0.5 h-1.5 bg-zinc-600 rounded-full pointer-events-none" />
 
-        {/* Outer Directional Ticks (N, S, E, W) */}
-        <div className="absolute top-1 w-2 h-1 bg-cyan-400/70 rounded-full pointer-events-none shadow-[0_0_6px_rgba(0,240,255,0.8)]" />
-        <div className="absolute bottom-1 w-2 h-1 bg-cyan-400/70 rounded-full pointer-events-none shadow-[0_0_6px_rgba(0,240,255,0.8)]" />
-        <div className="absolute left-1 w-1 h-2 bg-cyan-400/70 rounded-full pointer-events-none shadow-[0_0_6px_rgba(0,240,255,0.8)]" />
-        <div className="absolute right-1 w-1 h-2 bg-cyan-400/70 rounded-full pointer-events-none shadow-[0_0_6px_rgba(0,240,255,0.8)]" />
+        {/* Subtle Axis Crosshairs */}
+        <div className="absolute w-full h-[1px] bg-white/[0.04] pointer-events-none" />
+        <div className="absolute h-full w-[1px] bg-white/[0.04] pointer-events-none" />
 
-        {/* Deadzone Boundary Ring */}
-        <div
-          style={{
-            width: `${size * config.deadzone * 2}px`,
-            height: `${size * config.deadzone * 2}px`,
-          }}
-          className="absolute rounded-full border border-dashed border-cyan-500/30 pointer-events-none"
-        />
-
-        {/* SVG Laser Deflection Vector Line */}
-        <svg className={`absolute inset-0 w-full h-full pointer-events-none overflow-visible z-0 ${isPressed ? 'opacity-100' : 'opacity-0'}`}>
+        {/* Deflection Guide Line */}
+        <svg className={`absolute inset-0 w-full h-full pointer-events-none overflow-visible z-0 ${isPressed ? 'opacity-60' : 'opacity-0'}`}>
           <line
             ref={lineRef}
             x1={size / 2}
             y1={size / 2}
             x2={size / 2}
             y2={size / 2}
-            stroke="#00F0FF"
-            strokeWidth="2.5"
-            strokeDasharray="3 2"
-            className="drop-shadow-[0_0_8px_rgba(0,240,255,0.9)]"
+            stroke="#38BDF8"
+            strokeWidth="2"
           />
         </svg>
 
-        {/* Laser Crosshairs */}
-        <div className="absolute w-full h-[1px] bg-cyan-500/10 pointer-events-none" />
-        <div className="absolute h-full w-[1px] bg-cyan-500/10 pointer-events-none" />
-
-        {/* Floating In-Pod Telemetry HUD (Direct DOM, Zero Layout Shift) */}
+        {/* Thumbstick Angle Readout */}
         <div
           ref={hudRef}
-          className={`absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[8px] font-mono font-bold text-cyan-300 bg-cyan-950/80 px-1.5 py-0.2 rounded-full border border-cyan-500/50 shadow-[0_0_8px_rgba(0,240,255,0.4)] pointer-events-none z-20 whitespace-nowrap ${
-            isPressed ? 'opacity-100' : 'opacity-0'
-          }`}
+          className={`hidden ${isPressed ? '' : ''}`}
         />
 
-        {/* 3D Concave Stick Cap (GPU-Accelerated translate3d via direct DOM ref) */}
+        {/* Thumbstick Cap */}
         <div
           ref={knobRef}
           style={{
@@ -347,41 +328,36 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
             transform: 'translate3d(0px, 0px, 0)',
             willChange: 'transform',
           }}
-          className={`absolute rounded-full flex flex-col items-center justify-center font-black pointer-events-none stick-cap z-10 ${
+          className={`absolute rounded-full flex flex-col items-center justify-center font-semibold pointer-events-none stick-cap z-10 ${
             isPressed
-              ? 'border-2 border-cyan-300 shadow-[0_0_30px_rgba(0,240,255,1)] scale-105'
-              : 'border border-slate-600/70'
+              ? 'border border-sky-400 scale-105'
+              : 'border border-white/15'
           }`}
         >
-          {/* Inner Glowing Reactor Core */}
           <div
-            className={`w-4 h-4 rounded-full flex items-center justify-center transition-all ${
-              isPressed
-                ? 'bg-cyan-400 shadow-[0_0_15px_rgba(0,240,255,1)] scale-110'
-                : 'bg-slate-700/80 border border-slate-500'
+            className={`w-3 h-3 rounded-full transition-colors ${
+              isPressed ? 'bg-sky-400' : 'bg-zinc-600'
             }`}
-          >
-            <div className="w-1.5 h-1.5 rounded-full bg-white/95" />
-          </div>
-          <span className="text-[9px] font-mono tracking-tighter text-slate-300 mt-0.5 font-bold">
+          />
+          <span className="text-[9px] font-mono text-zinc-300 mt-0.5">
             {label}
           </span>
         </div>
       </div>
 
-      {/* Sleek Integrated Stick Click Pill Badge (Zero Vertical Layout Shift) */}
+      {/* Stick Click Pill (L3 / R3) */}
       <button
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
         onClick={handleStickClick}
-        className={`absolute -top-1.5 right-0 z-30 px-2 py-0.5 rounded-full text-[8px] font-mono font-bold tracking-wider transition-all border ${
+        className={`absolute -top-1.5 right-0 z-30 px-2 py-0.5 rounded-full text-[9px] font-semibold transition-all border ${
           isStickClicked
-            ? 'bg-cyan-400 text-slate-950 border-white shadow-[0_0_15px_rgba(0,240,255,1)] scale-105'
-            : 'bg-slate-900/90 text-cyan-300/80 border-slate-700/80 hover:border-cyan-400 active:scale-95 shadow-md'
+            ? 'bg-sky-400 text-slate-950 border-sky-300'
+            : 'bg-[#191D26] text-zinc-300 border-white/10 hover:border-white/25 active:scale-95'
         }`}
       >
-        {clickLabel} {isStickClicked ? 'ON' : ''}
+        {clickLabel}{isStickClicked ? ' On' : ''}
       </button>
     </div>
   );

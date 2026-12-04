@@ -191,41 +191,41 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
     };
   }, [releaseButton, resetAll]);
 
-  // Labels, colors, and neon glows per profile
+  // Button labels and matte pressed/idle finishes per profile
   const getLabels = () => {
     if (layout === 'playstation') {
       return {
         bottom: {
           key: 'a' as const,
           label: '✕',
-          color: 'text-blue-300',
-          glow: 'shadow-[0_0_28px_rgba(59,130,246,1)] bg-gradient-to-b from-blue-400 to-blue-600 border-white text-white',
-          border: 'border-blue-500/50',
-          ambientGlow: 'bg-blue-500/15',
+          color: 'text-blue-400',
+          glow: 'bg-blue-500 border-blue-300 text-white shadow-md',
+          border: 'border-blue-500/35',
+          ambientGlow: 'bg-blue-500/10',
         },
         right: {
           key: 'b' as const,
           label: '○',
-          color: 'text-rose-300',
-          glow: 'shadow-[0_0_28px_rgba(244,63,94,1)] bg-gradient-to-b from-rose-400 to-rose-600 border-white text-white',
-          border: 'border-rose-500/50',
-          ambientGlow: 'bg-rose-500/15',
+          color: 'text-rose-400',
+          glow: 'bg-rose-500 border-rose-300 text-white shadow-md',
+          border: 'border-rose-500/35',
+          ambientGlow: 'bg-rose-500/10',
         },
         left: {
           key: 'x' as const,
           label: '□',
-          color: 'text-fuchsia-300',
-          glow: 'shadow-[0_0_28px_rgba(232,121,249,1)] bg-gradient-to-b from-fuchsia-400 to-fuchsia-600 border-white text-white',
-          border: 'border-fuchsia-500/50',
-          ambientGlow: 'bg-fuchsia-500/15',
+          color: 'text-fuchsia-400',
+          glow: 'bg-fuchsia-500 border-fuchsia-300 text-white shadow-md',
+          border: 'border-fuchsia-500/35',
+          ambientGlow: 'bg-fuchsia-500/10',
         },
         top: {
           key: 'y' as const,
           label: '△',
-          color: 'text-emerald-300',
-          glow: 'shadow-[0_0_28px_rgba(16,185,129,1)] bg-gradient-to-b from-emerald-400 to-emerald-600 border-white text-white',
-          border: 'border-emerald-500/50',
-          ambientGlow: 'bg-emerald-500/15',
+          color: 'text-emerald-400',
+          glow: 'bg-emerald-500 border-emerald-300 text-slate-950 shadow-md',
+          border: 'border-emerald-500/35',
+          ambientGlow: 'bg-emerald-500/10',
         },
       };
     }
@@ -234,34 +234,34 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         bottom: {
           key: 'b' as const,
           label: 'B',
-          color: 'text-amber-300',
-          glow: 'shadow-[0_0_28px_rgba(245,158,11,1)] bg-gradient-to-b from-amber-400 to-amber-600 border-white text-slate-950 font-black',
-          border: 'border-amber-500/50',
-          ambientGlow: 'bg-amber-500/15',
+          color: 'text-amber-400',
+          glow: 'bg-amber-400 border-amber-200 text-slate-950 font-black shadow-md',
+          border: 'border-amber-500/35',
+          ambientGlow: 'bg-amber-500/10',
         },
         right: {
           key: 'a' as const,
           label: 'A',
-          color: 'text-rose-300',
-          glow: 'shadow-[0_0_28px_rgba(244,63,94,1)] bg-gradient-to-b from-rose-400 to-rose-600 border-white text-white font-black',
-          border: 'border-rose-500/50',
-          ambientGlow: 'bg-rose-500/15',
+          color: 'text-rose-400',
+          glow: 'bg-rose-500 border-rose-300 text-white font-black shadow-md',
+          border: 'border-rose-500/35',
+          ambientGlow: 'bg-rose-500/10',
         },
         left: {
           key: 'y' as const,
           label: 'Y',
-          color: 'text-emerald-300',
-          glow: 'shadow-[0_0_28px_rgba(16,185,129,1)] bg-gradient-to-b from-emerald-400 to-emerald-600 border-white text-white font-black',
-          border: 'border-emerald-500/50',
-          ambientGlow: 'bg-emerald-500/15',
+          color: 'text-emerald-400',
+          glow: 'bg-emerald-500 border-emerald-300 text-slate-950 font-black shadow-md',
+          border: 'border-emerald-500/35',
+          ambientGlow: 'bg-emerald-500/10',
         },
         top: {
           key: 'x' as const,
           label: 'X',
-          color: 'text-cyan-300',
-          glow: 'shadow-[0_0_28px_rgba(0,240,255,1)] bg-gradient-to-b from-cyan-400 to-cyan-600 border-white text-slate-950 font-black',
-          border: 'border-cyan-500/50',
-          ambientGlow: 'bg-cyan-500/15',
+          color: 'text-sky-400',
+          glow: 'bg-sky-400 border-sky-200 text-slate-950 font-black shadow-md',
+          border: 'border-sky-500/35',
+          ambientGlow: 'bg-sky-500/10',
         },
       };
     }
@@ -270,34 +270,34 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         bottom: {
           key: 'a' as const,
           label: 'GAS',
-          color: 'text-emerald-300',
-          glow: 'shadow-[0_0_28px_rgba(16,185,129,1)] bg-gradient-to-b from-emerald-400 to-emerald-600 border-white text-slate-950 font-black',
-          border: 'border-emerald-500/50',
-          ambientGlow: 'bg-emerald-500/15',
+          color: 'text-emerald-400',
+          glow: 'bg-emerald-500 border-emerald-300 text-slate-950 font-black shadow-md',
+          border: 'border-emerald-500/35',
+          ambientGlow: 'bg-emerald-500/10',
         },
         right: {
           key: 'b' as const,
           label: 'BRK',
-          color: 'text-rose-300',
-          glow: 'shadow-[0_0_28px_rgba(244,63,94,1)] bg-gradient-to-b from-rose-400 to-rose-600 border-white text-white font-black',
-          border: 'border-rose-500/50',
-          ambientGlow: 'bg-rose-500/15',
+          color: 'text-rose-400',
+          glow: 'bg-rose-500 border-rose-300 text-white font-black shadow-md',
+          border: 'border-rose-500/35',
+          ambientGlow: 'bg-rose-500/10',
         },
         left: {
           key: 'x' as const,
           label: 'NITRO',
-          color: 'text-cyan-300',
-          glow: 'shadow-[0_0_28px_rgba(0,240,255,1)] bg-gradient-to-b from-cyan-400 to-cyan-600 border-white text-slate-950 font-black',
-          border: 'border-cyan-500/50',
-          ambientGlow: 'bg-cyan-500/15',
+          color: 'text-sky-400',
+          glow: 'bg-sky-400 border-sky-200 text-slate-950 font-black shadow-md',
+          border: 'border-sky-500/35',
+          ambientGlow: 'bg-sky-500/10',
         },
         top: {
           key: 'y' as const,
           label: 'CAM',
-          color: 'text-amber-300',
-          glow: 'shadow-[0_0_28px_rgba(245,158,11,1)] bg-gradient-to-b from-amber-400 to-amber-600 border-white text-slate-950 font-black',
-          border: 'border-amber-500/50',
-          ambientGlow: 'bg-amber-500/15',
+          color: 'text-amber-400',
+          glow: 'bg-amber-400 border-amber-200 text-slate-950 font-black shadow-md',
+          border: 'border-amber-500/35',
+          ambientGlow: 'bg-amber-500/10',
         },
       };
     }
@@ -306,34 +306,34 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         bottom: {
           key: 'a' as const,
           label: 'SPACE',
-          color: 'text-emerald-300',
-          glow: 'shadow-[0_0_28px_rgba(16,185,129,1)] bg-gradient-to-b from-emerald-400 to-emerald-600 border-white text-slate-950 font-black',
-          border: 'border-emerald-500/50',
-          ambientGlow: 'bg-emerald-500/15',
+          color: 'text-emerald-400',
+          glow: 'bg-emerald-500 border-emerald-300 text-slate-950 font-black shadow-md',
+          border: 'border-emerald-500/35',
+          ambientGlow: 'bg-emerald-500/10',
         },
         right: {
           key: 'b' as const,
           label: 'CTRL',
-          color: 'text-rose-300',
-          glow: 'shadow-[0_0_28px_rgba(244,63,94,1)] bg-gradient-to-b from-rose-400 to-rose-600 border-white text-white font-black',
-          border: 'border-rose-500/50',
-          ambientGlow: 'bg-rose-500/15',
+          color: 'text-rose-400',
+          glow: 'bg-rose-500 border-rose-300 text-white font-black shadow-md',
+          border: 'border-rose-500/35',
+          ambientGlow: 'bg-rose-500/10',
         },
         left: {
           key: 'x' as const,
           label: 'SHIFT',
-          color: 'text-cyan-300',
-          glow: 'shadow-[0_0_28px_rgba(0,240,255,1)] bg-gradient-to-b from-cyan-400 to-cyan-600 border-white text-slate-950 font-black',
-          border: 'border-cyan-500/50',
-          ambientGlow: 'bg-cyan-500/15',
+          color: 'text-sky-400',
+          glow: 'bg-sky-400 border-sky-200 text-slate-950 font-black shadow-md',
+          border: 'border-sky-500/35',
+          ambientGlow: 'bg-sky-500/10',
         },
         top: {
           key: 'y' as const,
           label: 'E',
-          color: 'text-amber-300',
-          glow: 'shadow-[0_0_28px_rgba(245,158,11,1)] bg-gradient-to-b from-amber-400 to-amber-600 border-white text-slate-950 font-black',
-          border: 'border-amber-500/50',
-          ambientGlow: 'bg-amber-500/15',
+          color: 'text-amber-400',
+          glow: 'bg-amber-400 border-amber-200 text-slate-950 font-black shadow-md',
+          border: 'border-amber-500/35',
+          ambientGlow: 'bg-amber-500/10',
         },
       };
     }
@@ -342,34 +342,34 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         bottom: {
           key: 'a' as const,
           label: '1',
-          color: 'text-emerald-300',
-          glow: 'shadow-[0_0_28px_rgba(16,185,129,1)] bg-gradient-to-b from-emerald-400 to-emerald-600 border-white text-slate-950 font-black',
-          border: 'border-emerald-500/50',
-          ambientGlow: 'bg-emerald-500/15',
+          color: 'text-emerald-400',
+          glow: 'bg-emerald-500 border-emerald-300 text-slate-950 font-black shadow-md',
+          border: 'border-emerald-500/35',
+          ambientGlow: 'bg-emerald-500/10',
         },
         right: {
           key: 'b' as const,
           label: '2',
-          color: 'text-rose-300',
-          glow: 'shadow-[0_0_28px_rgba(244,63,94,1)] bg-gradient-to-b from-rose-400 to-rose-600 border-white text-white font-black',
-          border: 'border-rose-500/50',
-          ambientGlow: 'bg-rose-500/15',
+          color: 'text-rose-400',
+          glow: 'bg-rose-500 border-rose-300 text-white font-black shadow-md',
+          border: 'border-rose-500/35',
+          ambientGlow: 'bg-rose-500/10',
         },
         left: {
           key: 'x' as const,
           label: '3',
-          color: 'text-cyan-300',
-          glow: 'shadow-[0_0_28px_rgba(0,240,255,1)] bg-gradient-to-b from-cyan-400 to-cyan-600 border-white text-slate-950 font-black',
-          border: 'border-cyan-500/50',
-          ambientGlow: 'bg-cyan-500/15',
+          color: 'text-sky-400',
+          glow: 'bg-sky-400 border-sky-200 text-slate-950 font-black shadow-md',
+          border: 'border-sky-500/35',
+          ambientGlow: 'bg-sky-500/10',
         },
         top: {
           key: 'y' as const,
           label: '4',
-          color: 'text-amber-300',
-          glow: 'shadow-[0_0_28px_rgba(245,158,11,1)] bg-gradient-to-b from-amber-400 to-amber-600 border-white text-slate-950 font-black',
-          border: 'border-amber-500/50',
-          ambientGlow: 'bg-amber-500/15',
+          color: 'text-amber-400',
+          glow: 'bg-amber-400 border-amber-200 text-slate-950 font-black shadow-md',
+          border: 'border-amber-500/35',
+          ambientGlow: 'bg-amber-500/10',
         },
       };
     }
@@ -378,34 +378,34 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         bottom: {
           key: 'a' as const,
           label: 'S',
-          color: 'text-emerald-300',
-          glow: 'shadow-[0_0_28px_rgba(16,185,129,1)] bg-gradient-to-b from-emerald-400 to-emerald-600 border-white text-slate-950 font-black',
-          border: 'border-emerald-500/50',
-          ambientGlow: 'bg-emerald-500/15',
+          color: 'text-emerald-400',
+          glow: 'bg-emerald-500 border-emerald-300 text-slate-950 font-black shadow-md',
+          border: 'border-emerald-500/35',
+          ambientGlow: 'bg-emerald-500/10',
         },
         right: {
           key: 'b' as const,
           label: 'E',
-          color: 'text-rose-300',
-          glow: 'shadow-[0_0_28px_rgba(244,63,94,1)] bg-gradient-to-b from-rose-400 to-rose-600 border-white text-white font-black',
-          border: 'border-rose-500/50',
-          ambientGlow: 'bg-rose-500/15',
+          color: 'text-rose-400',
+          glow: 'bg-rose-500 border-rose-300 text-white font-black shadow-md',
+          border: 'border-rose-500/35',
+          ambientGlow: 'bg-rose-500/10',
         },
         left: {
           key: 'x' as const,
           label: 'W',
-          color: 'text-cyan-300',
-          glow: 'shadow-[0_0_28px_rgba(0,240,255,1)] bg-gradient-to-b from-cyan-400 to-cyan-600 border-white text-slate-950 font-black',
-          border: 'border-cyan-500/50',
-          ambientGlow: 'bg-cyan-500/15',
+          color: 'text-sky-400',
+          glow: 'bg-sky-400 border-sky-200 text-slate-950 font-black shadow-md',
+          border: 'border-sky-500/35',
+          ambientGlow: 'bg-sky-500/10',
         },
         top: {
           key: 'y' as const,
           label: 'N',
-          color: 'text-amber-300',
-          glow: 'shadow-[0_0_28px_rgba(245,158,11,1)] bg-gradient-to-b from-amber-400 to-amber-600 border-white text-slate-950 font-black',
-          border: 'border-amber-500/50',
-          ambientGlow: 'bg-amber-500/15',
+          color: 'text-amber-400',
+          glow: 'bg-amber-400 border-amber-200 text-slate-950 font-black shadow-md',
+          border: 'border-amber-500/35',
+          ambientGlow: 'bg-amber-500/10',
         },
       };
     }
@@ -414,34 +414,34 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
       bottom: {
         key: 'a' as const,
         label: 'A',
-        color: 'text-emerald-300',
-        glow: 'shadow-[0_0_28px_rgba(16,185,129,1)] bg-gradient-to-b from-emerald-400 to-emerald-600 border-white text-white font-black',
-        border: 'border-emerald-500/50',
-        ambientGlow: 'bg-emerald-500/15',
+        color: 'text-emerald-400',
+        glow: 'bg-emerald-500 border-emerald-300 text-slate-950 font-black shadow-md',
+        border: 'border-emerald-500/35',
+        ambientGlow: 'bg-emerald-500/10',
       },
       right: {
         key: 'b' as const,
         label: 'B',
-        color: 'text-rose-300',
-        glow: 'shadow-[0_0_28px_rgba(244,63,94,1)] bg-gradient-to-b from-rose-400 to-rose-600 border-white text-white font-black',
-        border: 'border-rose-500/50',
-        ambientGlow: 'bg-rose-500/15',
+        color: 'text-rose-400',
+        glow: 'bg-rose-500 border-rose-300 text-white font-black shadow-md',
+        border: 'border-rose-500/35',
+        ambientGlow: 'bg-rose-500/10',
       },
       left: {
         key: 'x' as const,
         label: 'X',
-        color: 'text-cyan-300',
-        glow: 'shadow-[0_0_28px_rgba(0,240,255,1)] bg-gradient-to-b from-cyan-400 to-cyan-600 border-white text-slate-950 font-black',
-        border: 'border-cyan-500/50',
-        ambientGlow: 'bg-cyan-500/15',
+        color: 'text-sky-400',
+        glow: 'bg-sky-400 border-sky-200 text-slate-950 font-black shadow-md',
+        border: 'border-sky-500/35',
+        ambientGlow: 'bg-sky-500/10',
       },
       top: {
         key: 'y' as const,
         label: 'Y',
-        color: 'text-amber-300',
-        glow: 'shadow-[0_0_28px_rgba(245,158,11,1)] bg-gradient-to-b from-amber-400 to-amber-600 border-white text-slate-950 font-black',
-        border: 'border-amber-500/50',
-        ambientGlow: 'bg-amber-500/15',
+        color: 'text-amber-400',
+        glow: 'bg-amber-400 border-amber-200 text-slate-950 font-black shadow-md',
+        border: 'border-amber-500/35',
+        ambientGlow: 'bg-amber-500/10',
       },
     };
   };
@@ -476,13 +476,6 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         style={{ width: `${btnSize}px`, height: `${btnSize}px` }}
         className={`absolute ${posClass} flex items-center justify-center`}
       >
-        {/* Subtle Ambient Halo beneath button */}
-        <div
-          className={`absolute inset-0 rounded-full blur-md transition-opacity pointer-events-none ${
-            isBtnPressed ? 'opacity-100 scale-125' : 'opacity-40'
-          } ${item.ambientGlow}`}
-        />
-
         <button
           type="button"
           onPointerDown={(e) => handlePointerDown(item.key, e)}
@@ -492,17 +485,13 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
           onTouchEnd={(e) => handleTouchEnd(item.key, e)}
           onTouchCancel={() => releaseButton(item.key)}
           style={{ width: `${btnSize}px`, height: `${btnSize}px`, fontSize: `${dynamicFontSize}px` }}
-          className={`relative rounded-full border-2 flex items-center justify-center select-none touch-none transition-all duration-75 overflow-hidden active:scale-90 ${
+          className={`relative rounded-full border flex items-center justify-center select-none touch-none transition-all duration-75 active:scale-90 ${
             isBtnPressed
-              ? `${item.glow} scale-90 ring-2 ring-white/60`
-              : `bg-gradient-to-b from-[#24314A] via-[#121A2C] to-[#080D18] ${item.color} ${item.border} shadow-[0_6px_16px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.25)] hover:scale-105`
+              ? `${item.glow} scale-90 border-white/80`
+              : `bg-[#1B1F29] ${item.color} border-white/15 shadow-md hover:border-white/25`
           }`}
         >
-          {/* Specular Jewel Highlight Arc */}
-          <div className="absolute inset-x-1.5 top-0.5 h-[38%] rounded-t-full bg-gradient-to-b from-white/40 to-transparent pointer-events-none" />
-
-          {/* Button Character Label */}
-          <span className="relative z-10 font-black tracking-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+          <span className="font-bold tracking-tight">
             {item.label}
           </span>
         </button>
@@ -515,11 +504,8 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
       style={{ width: `${size}px`, height: `${size}px` }}
       className="relative select-none touch-none flex items-center justify-center shrink-0"
     >
-      {/* Precision Diamond Mounting Chassis */}
-      <div className="absolute w-[68%] h-[68%] border border-slate-700/70 rotate-45 pointer-events-none rounded-2xl bg-gradient-to-br from-slate-900/50 via-slate-950/70 to-[#060A14] shadow-[inset_0_2px_4px_rgba(0,0,0,0.8)]" />
-      <div className="absolute w-2.5 h-2.5 rounded-full bg-slate-700/80 pointer-events-none shadow-[0_0_6px_rgba(0,0,0,0.9)]" />
+      <div className="absolute w-[66%] h-[66%] border border-white/[0.06] rotate-45 pointer-events-none rounded-2xl bg-[#10131B]" />
 
-      {/* Inset diamond placement: 5% inset guarantees buttons never scrape pod boundaries */}
       {renderButton(labels.top, 'top-[5%] left-1/2 -translate-x-1/2')}
       {renderButton(labels.bottom, 'bottom-[5%] left-1/2 -translate-x-1/2')}
       {renderButton(labels.left, 'left-[5%] top-1/2 -translate-y-1/2')}

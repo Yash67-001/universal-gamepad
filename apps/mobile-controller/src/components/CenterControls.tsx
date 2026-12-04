@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { MotionMode } from '@universal-gamepad/shared-protocol';
 import { triggerHaptic } from '../utils/haptics';
-import { MousePointer, Compass, RotateCcw } from 'lucide-react';
+import { MousePointer, Compass, RotateCcw, Settings, Home } from 'lucide-react';
 
 interface CenterControlsProps {
   onButtonChange: (btn: 'select' | 'start' | 'home' | 'turbo', pressed: boolean) => void;
@@ -12,9 +12,7 @@ interface CenterControlsProps {
   onRecenterMotion?: () => void;
   motionEnabled?: boolean;
   motionMode?: MotionMode;
-  onReplayBoot?: () => void;
   isIOS?: boolean;
-  compact?: boolean;
 }
 
 type CenterBtn = 'select' | 'start' | 'home';
@@ -175,96 +173,98 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
     }
   };
 
+  const motionLabel = motionEnabled
+    ? motionMode === 'steering'
+      ? 'Steer On'
+      : motionMode === 'aim'
+      ? 'Aim On'
+      : 'Air Mouse'
+    : 'Motion';
+
   return (
-    <div className="flex flex-col items-center gap-1.5 select-none touch-none bg-gradient-to-b from-[#111A2E]/90 to-[#070C18]/95 p-2 sm:p-2.5 rounded-2xl border border-slate-700/70 backdrop-blur-md shadow-[0_12px_28px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.15)] min-w-[125px] max-w-[155px]">
-      {/* Top Rocker Row: SELECT & START */}
+    <div className="flex flex-col items-center gap-1.5 select-none touch-none surface-panel p-2.5 rounded-2xl min-w-[132px] max-w-[158px]">
+      {/* Select & Start */}
       <div className="w-full flex items-center justify-between gap-1.5">
         <button
           type="button"
           {...makeHandlers('select')}
-          className={`flex-1 py-1 rounded-lg border text-[9px] font-black tracking-wider select-none touch-none transition-all flex items-center justify-center gap-1 ${
+          className={`flex-1 py-1.5 rounded-lg border text-[10px] font-semibold tracking-wide select-none touch-none transition-all ${
             selectPressed
-              ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-[0_0_15px_rgba(0,240,255,1)] scale-95'
-              : 'bg-[#0E1524]/90 text-slate-300 border-slate-700/80 hover:text-white active:scale-95 shadow-sm'
+              ? 'bg-sky-400 text-slate-950 border-sky-300 scale-95'
+              : 'bg-[#1D212B] text-zinc-300 border-white/10 hover:text-white active:scale-95'
           }`}
         >
-          <div className={`w-1 h-1 rounded-full ${selectPressed ? 'bg-black' : 'bg-cyan-400'}`} />
-          <span>SELECT</span>
+          SELECT
         </button>
 
         <button
           type="button"
           {...makeHandlers('start')}
-          className={`flex-1 py-1 rounded-lg border text-[9px] font-black tracking-wider select-none touch-none transition-all flex items-center justify-center gap-1 ${
+          className={`flex-1 py-1.5 rounded-lg border text-[10px] font-semibold tracking-wide select-none touch-none transition-all ${
             startPressed
-              ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-[0_0_15px_rgba(0,240,255,1)] scale-95'
-              : 'bg-[#0E1524]/90 text-slate-300 border-slate-700/80 hover:text-white active:scale-95 shadow-sm'
+              ? 'bg-sky-400 text-slate-950 border-sky-300 scale-95'
+              : 'bg-[#1D212B] text-zinc-300 border-white/10 hover:text-white active:scale-95'
           }`}
         >
-          <span>START</span>
-          <div className={`w-1 h-1 rounded-full ${startPressed ? 'bg-black' : 'bg-cyan-400'}`} />
+          START
         </button>
       </div>
 
-      {/* Center Console Row: TURBO, Reactor Orb (Home), SETTINGS */}
+      {/* Turbo, Guide/Home, Settings */}
       <div className="w-full flex items-center justify-between gap-1.5">
-        {/* Turbo Mode Switch */}
         <button
           type="button"
           onClick={handleTurboToggle}
-          className={`px-2 py-1 rounded-lg border text-[8px] font-black tracking-wider transition-all flex items-center gap-1 ${
+          className={`px-2 py-1 rounded-lg border text-[9px] font-semibold tracking-wide transition-all ${
             turboActive
-              ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-[0_0_15px_rgba(245,158,11,1)]'
-              : 'bg-[#0E1524]/70 text-slate-400 border-slate-700/60 hover:text-slate-200'
+              ? 'bg-amber-400 text-slate-950 border-amber-300'
+              : 'bg-[#191D26] text-zinc-400 border-white/10 hover:text-zinc-200'
           }`}
+          title="Rapid-Fire Turbo"
         >
-          <div className={`w-1 h-1 rounded-full ${turboActive ? 'bg-black' : 'bg-amber-400/50'}`} />
-          <span>TRB</span>
+          TURBO
         </button>
 
-        {/* Console Guide Reactor Orb */}
         <button
           type="button"
           {...makeHandlers('home')}
-          className={`w-9 h-9 rounded-full border-2 flex items-center justify-center font-black select-none touch-none transition-all relative shrink-0 ${
+          className={`w-8 h-8 rounded-full border flex items-center justify-center select-none touch-none transition-all shrink-0 ${
             homePressed
-              ? 'bg-gradient-to-tr from-cyan-400 via-fuchsia-500 to-amber-400 text-slate-950 border-white shadow-[0_0_25px_rgba(0,240,255,1)] scale-90'
-              : 'bg-gradient-to-br from-[#1E293B] via-[#0E1524] to-[#070B14] text-cyan-300 border-cyan-500/60 shadow-[0_0_18px_rgba(0,240,255,0.35)] hover:border-cyan-300 hover:scale-105'
+              ? 'bg-sky-400 text-slate-950 border-sky-200 scale-90'
+              : 'bg-[#1D212B] text-zinc-200 border-white/15 hover:border-white/30'
           }`}
           title="Home / Guide"
         >
-          <div className="absolute inset-0.5 rounded-full border border-cyan-400/25 pointer-events-none" />
-          <span className="text-sm drop-shadow-[0_0_8px_rgba(0,240,255,0.9)]">❖</span>
+          <Home className="w-3.5 h-3.5" />
         </button>
 
-        {/* Settings Button */}
         <button
           type="button"
           onClick={onOpenSettings}
-          className="px-2 py-1 rounded-lg border border-slate-700/60 bg-[#0E1524]/70 text-slate-300 hover:text-white hover:border-cyan-400/50 text-[11px] flex items-center justify-center transition-all active:scale-95"
-          title="Controller Settings"
+          className="px-2 py-1 rounded-lg border border-white/10 bg-[#191D26] text-zinc-300 hover:text-white hover:border-white/25 transition-all active:scale-95"
+          title="Settings"
         >
-          ⚙
+          <Settings className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      {/* Row 3: Pop-Out Touchpad Button (Does not shift any layout) */}
+      {/* Trackpad Button */}
       {onToggleTouchpad && (
         <button
           type="button"
           onClick={handleTouchpadClick}
-          className={`w-full py-1 px-2 rounded-lg border text-[9px] font-mono font-bold tracking-wider select-none touch-none transition-all flex items-center justify-center gap-1.5 ${
+          className={`w-full py-1.5 px-2 rounded-lg border text-[10px] font-medium select-none touch-none transition-all flex items-center justify-center gap-1.5 ${
             isTouchpadOpen
-              ? 'bg-gradient-to-r from-cyan-400 to-cyan-500 text-slate-950 border-white shadow-[0_0_15px_rgba(0,240,255,1)] scale-95'
-              : 'bg-cyan-950/30 text-cyan-300 border-cyan-500/40 hover:border-cyan-400 hover:bg-cyan-950/60 active:scale-95 shadow-sm'
+              ? 'bg-sky-400 text-slate-950 border-sky-300 scale-[0.98]'
+              : 'bg-[#1A1F2A] text-zinc-200 border-white/10 hover:border-sky-400/50 active:scale-95'
           }`}
         >
-          <MousePointer className="w-2.5 h-2.5 text-cyan-400" />
-          <span>{isTouchpadOpen ? 'CLOSE PAD' : '🖱️ MOUSE PAD'}</span>
+          <MousePointer className="w-3 h-3" />
+          <span>{isTouchpadOpen ? 'Close Pad' : 'Trackpad'}</span>
         </button>
       )}
 
-      {/* Row 4: Motion / Gyro Controller Quick Toggle + Instant Zero */}
+      {/* Motion / Gyro Toggle + Quick Zero */}
       {onToggleMotion && (
         <div className="w-full flex items-center gap-1">
           <button
@@ -273,23 +273,15 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
               triggerHaptic(15, 0.8, isIOS);
               onToggleMotion();
             }}
-            className={`flex-1 py-1 px-1.5 rounded-lg border text-[8.5px] font-mono font-bold tracking-wider select-none touch-none transition-all flex items-center justify-center gap-1 ${
+            className={`flex-1 py-1.5 px-2 rounded-lg border text-[10px] font-medium select-none touch-none transition-all flex items-center justify-center gap-1.5 ${
               motionEnabled
-                ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 border-white shadow-[0_0_14px_rgba(16,185,129,0.9)] scale-[0.98]'
-                : 'bg-[#0E1524]/80 text-slate-300 border-slate-700/70 hover:border-emerald-400/60 hover:text-emerald-300 active:scale-95'
+                ? 'bg-amber-400 text-slate-950 border-amber-300 font-semibold scale-[0.98]'
+                : 'bg-[#1A1F2A] text-zinc-300 border-white/10 hover:border-amber-400/50 hover:text-amber-200 active:scale-95'
             }`}
-            title="Toggle Gyro / Tilt Motion Controller"
+            title="Toggle Motion / Gyro Controller"
           >
-            <Compass className={`w-2.5 h-2.5 ${motionEnabled ? 'text-slate-950 animate-spin' : 'text-emerald-400'}`} />
-            <span>
-              {motionEnabled
-                ? motionMode === 'steering'
-                  ? 'GYRO: STEER'
-                  : motionMode === 'aim'
-                  ? 'GYRO: AIM'
-                  : 'GYRO: AIR'
-                : 'MOTION'}
-            </span>
+            <Compass className="w-3 h-3" />
+            <span>{motionLabel}</span>
           </button>
 
           {motionEnabled && onRecenterMotion && (
@@ -299,8 +291,8 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
                 triggerHaptic('light', 0.9, isIOS);
                 onRecenterMotion();
               }}
-              className="p-1 rounded-lg border border-emerald-400/50 bg-emerald-950/60 text-emerald-300 hover:text-white active:scale-90 transition-all"
-              title="Recenter Gyro Zero"
+              className="p-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 active:scale-90 transition-all"
+              title="Recenter Zero"
             >
               <RotateCcw className="w-3 h-3" />
             </button>
