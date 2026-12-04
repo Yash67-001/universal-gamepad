@@ -29,6 +29,7 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
 
   const activePointerId = useRef<number | null>(null);
   const activeTouchId = useRef<number | null>(null);
+  const isActiveRef = useRef(false);
   const centerPos = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isPressed, setIsPressed] = useState(false);
   const [isStickClicked, setIsStickClicked] = useState(false);
@@ -37,8 +38,13 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
   const knobRadius = size * 0.28;
 
   const resetStick = useCallback(() => {
+    const wasActive =
+      isActiveRef.current ||
+      activePointerId.current !== null ||
+      activeTouchId.current !== null;
     activePointerId.current = null;
     activeTouchId.current = null;
+    isActiveRef.current = false;
     if (knobRef.current) {
       knobRef.current.style.transform = 'translate3d(0px, 0px, 0)';
     }
@@ -49,8 +55,10 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
     if (hudRef.current) {
       hudRef.current.textContent = '';
     }
-    setIsPressed(false);
-    onMove(0, 0);
+    if (wasActive) {
+      setIsPressed(false);
+      onMove(0, 0);
+    }
   }, [onMove, size]);
 
   const updatePosition = useCallback(
@@ -90,6 +98,7 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
   const startTracking = (clientX: number, clientY: number, pointerId?: number, touchId?: number) => {
     if (pointerId !== undefined) activePointerId.current = pointerId;
     if (touchId !== undefined) activeTouchId.current = touchId;
+    isActiveRef.current = true;
 
     const rect = containerRef.current?.getBoundingClientRect();
     if (rect) {
@@ -120,14 +129,14 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (activePointerId.current === e.pointerId || activePointerId.current === null) {
+    if (activePointerId.current !== null && activePointerId.current === e.pointerId) {
       resetStick();
     }
   };
 
   // Touch Event Handlers (Native multi-touch on iOS Safari and Android Chrome)
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.changedTouches.length === 0) return;
+    if (activeTouchId.current !== null || e.changedTouches.length === 0) return;
     const touch = e.changedTouches[0];
     startTracking(touch.clientX, touch.clientY, undefined, touch.identifier);
   };
@@ -179,7 +188,7 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
   // Global Multi-layer Window & Document Failsafes
   useEffect(() => {
     const handleGlobalPointerRelease = (e: PointerEvent) => {
-      if (activePointerId.current === e.pointerId || activePointerId.current === null) {
+      if (activePointerId.current !== null && activePointerId.current === e.pointerId) {
         resetStick();
       }
     };
@@ -228,7 +237,11 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
       }
     };
 
-    const handleWindowBlur = () => resetStick();
+    const handleWindowBlur = () => {
+      resetStick();
+      setIsStickClicked(false);
+      onClickToggle(false);
+    };
 
     window.addEventListener('pointerup', handleGlobalPointerRelease, { passive: true });
     window.addEventListener('pointercancel', handleGlobalPointerRelease, { passive: true });
@@ -249,7 +262,7 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
       window.removeEventListener('contextmenu', handleWindowBlur);
       document.removeEventListener('visibilitychange', handleWindowBlur);
     };
-  }, [resetStick]);
+  }, [resetStick, onClickToggle]);
 
   return (
     <div
@@ -359,6 +372,8 @@ export const AnalogJoystick: React.FC<AnalogJoystickProps> = ({
       {/* Sleek Integrated Stick Click Pill Badge (Zero Vertical Layout Shift) */}
       <button
         type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
         onClick={handleStickClick}
         className={`absolute -top-1.5 right-0 z-30 px-2 py-0.5 rounded-full text-[8px] font-mono font-bold tracking-wider transition-all border ${
           isStickClicked

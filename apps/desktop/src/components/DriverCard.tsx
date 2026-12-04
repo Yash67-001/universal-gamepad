@@ -38,11 +38,23 @@ export const DriverCard: React.FC<DriverCardProps> = ({ report }) => {
         </div>
         <div className="flex items-center justify-between">
           <span className="text-slate-400">Status:</span>
-          <span className="text-emerald-400 font-semibold">{report.statusMessage}</span>
+          <span className={`font-semibold ${report.permissionGranted ? 'text-emerald-400' : 'text-amber-400'}`}>
+            {report.statusMessage}
+          </span>
         </div>
       </div>
 
       <div className="mt-4 text-xs text-slate-400 leading-relaxed">
+        {report.platform === 'darwin' && !report.permissionGranted && (
+          <div className="mb-3 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 flex items-start gap-2">
+            <Info className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <strong>Accessibility Permission Required:</strong> Open{' '}
+              <span className="font-mono text-white">System Settings → Privacy &amp; Security → Accessibility</span> and enable{' '}
+              <span className="font-mono text-white">Universal Gamepad</span> (or Terminal) so button presses and trackpad clicks work in macOS games.
+            </div>
+          </div>
+        )}
         {report.platform === 'win32' && !report.isDriverInstalled && (
           <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 flex items-start gap-2">
             <Info className="w-4 h-4 shrink-0 mt-0.5" />

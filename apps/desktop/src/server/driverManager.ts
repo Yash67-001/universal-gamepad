@@ -13,7 +13,7 @@ export interface DriverStatusReport {
 }
 
 export class DriverManager {
-  public static checkDriverStatus(): DriverStatusReport {
+  public static checkDriverStatus(accessibilityGranted = true): DriverStatusReport {
     const platform = os.platform() as 'win32' | 'darwin' | 'linux';
 
     if (platform === 'win32') {
@@ -55,8 +55,10 @@ export class DriverManager {
         mode: 'mode_b_input_synthesis',
         isDriverInstalled: true,
         driverName: 'macOS Accessibility & Input Synthesizer',
-        permissionGranted: true,
-        statusMessage: 'Mode B active. Input synthesized via macOS WindowServer.',
+        permissionGranted: accessibilityGranted,
+        statusMessage: accessibilityGranted
+          ? 'Mode B active. Input synthesized via macOS WindowServer.'
+          : 'Accessibility permission required in System Settings > Privacy & Security > Accessibility.',
       };
     }
 

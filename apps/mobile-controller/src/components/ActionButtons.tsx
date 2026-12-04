@@ -36,10 +36,24 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
     y: null,
   });
 
+  const activeState = useRef<{ [key: string]: boolean }>({
+    a: false,
+    b: false,
+    x: false,
+    y: false,
+  });
+
   const releaseButton = useCallback(
     (buttonKey: 'a' | 'b' | 'x' | 'y') => {
+      const wasActive =
+        activeState.current[buttonKey] ||
+        buttonPointers.current[buttonKey] !== null ||
+        buttonTouches.current[buttonKey] !== null;
       buttonPointers.current[buttonKey] = null;
       buttonTouches.current[buttonKey] = null;
+      activeState.current[buttonKey] = false;
+      if (!wasActive) return;
+
       setPressed((prev) => {
         if (!prev[buttonKey]) return prev;
         return { ...prev, [buttonKey]: false };
@@ -53,6 +67,7 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
     (buttonKey: 'a' | 'b' | 'x' | 'y', pointerId?: number, touchId?: number) => {
       if (pointerId !== undefined) buttonPointers.current[buttonKey] = pointerId;
       if (touchId !== undefined) buttonTouches.current[buttonKey] = touchId;
+      activeState.current[buttonKey] = true;
       triggerHaptic(18, 0.9, isIOS);
 
       setPressed((prev) => {
@@ -73,30 +88,37 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
   };
 
   const handlePointerUp = (buttonKey: 'a' | 'b' | 'x' | 'y', e: React.PointerEvent<HTMLButtonElement>) => {
-    if (buttonPointers.current[buttonKey] === e.pointerId || buttonPointers.current[buttonKey] === null) {
+    if (buttonPointers.current[buttonKey] !== null && buttonPointers.current[buttonKey] === e.pointerId) {
       releaseButton(buttonKey);
     }
   };
 
   const handleTouchStart = (buttonKey: 'a' | 'b' | 'x' | 'y', e: React.TouchEvent<HTMLButtonElement>) => {
-    if (e.changedTouches.length === 0) return;
+    if (buttonTouches.current[buttonKey] !== null || e.changedTouches.length === 0) return;
     const touch = e.changedTouches[0];
     pressButton(buttonKey, undefined, touch.identifier);
   };
 
-  const handleTouchEnd = (buttonKey: 'a' | 'b' | 'x' | 'y') => {
-    releaseButton(buttonKey);
+  const handleTouchEnd = (buttonKey: 'a' | 'b' | 'x' | 'y', e: React.TouchEvent<HTMLButtonElement>) => {
+    const tid = buttonTouches.current[buttonKey];
+    if (tid === null) {
+      releaseButton(buttonKey);
+      return;
+    }
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === tid) {
+        releaseButton(buttonKey);
+        return;
+      }
+    }
   };
 
   const resetAll = useCallback(() => {
-    buttonPointers.current = { a: null, b: null, x: null, y: null };
-    buttonTouches.current = { a: null, b: null, x: null, y: null };
-    setPressed({ a: false, b: false, x: false, y: false });
-    onButtonChange('a', false);
-    onButtonChange('b', false);
-    onButtonChange('x', false);
-    onButtonChange('y', false);
-  }, [onButtonChange]);
+    const keys: Array<'a' | 'b' | 'x' | 'y'> = ['a', 'b', 'x', 'y'];
+    for (const k of keys) {
+      releaseButton(k);
+    }
+  }, [releaseButton]);
 
   useEffect(() => {
     const handleGlobalPointerRelease = (e: PointerEvent) => {
@@ -467,8 +489,8 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
           onPointerUp={(e) => handlePointerUp(item.key, e)}
           onPointerCancel={(e) => handlePointerUp(item.key, e)}
           onTouchStart={(e) => handleTouchStart(item.key, e)}
-          onTouchEnd={() => handleTouchEnd(item.key)}
-          onTouchCancel={() => handleTouchEnd(item.key)}
+          onTouchEnd={(e) => handleTouchEnd(item.key, e)}
+          onTouchCancel={() => releaseButton(item.key)}
           style={{ width: `${btnSize}px`, height: `${btnSize}px`, fontSize: `${dynamicFontSize}px` }}
           className={`relative rounded-full border-2 flex items-center justify-center select-none touch-none transition-all duration-75 overflow-hidden active:scale-90 ${
             isBtnPressed

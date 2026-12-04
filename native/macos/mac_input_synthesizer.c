@@ -28,6 +28,9 @@ int main() {
     setbuf(stdin, NULL);
     setbuf(stdout, NULL);
     
+    // Report Accessibility trust status cleanly on startup
+    printf("AX_TRUSTED:%d\n", AXIsProcessTrusted() ? 1 : 0);
+    
     // Initialize starting mouse position from current system position
     syncWithSystemMouse();
     

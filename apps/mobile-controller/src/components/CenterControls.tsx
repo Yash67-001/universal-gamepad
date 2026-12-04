@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { triggerHaptic } from '../utils/haptics';
 import { MousePointer } from 'lucide-react';
 
@@ -12,39 +12,145 @@ interface CenterControlsProps {
   compact?: boolean;
 }
 
+type CenterBtn = 'select' | 'start' | 'home';
+
 export const CenterControls: React.FC<CenterControlsProps> = ({
   onButtonChange,
   onOpenSettings,
   onToggleTouchpad,
   isTouchpadOpen = false,
-  onReplayBoot,
   isIOS = false,
-  compact = false,
 }) => {
   const [selectPressed, setSelectPressed] = useState(false);
   const [startPressed, setStartPressed] = useState(false);
   const [homePressed, setHomePressed] = useState(false);
   const [turboActive, setTurboActive] = useState(false);
 
-  const makePointerHandlers = (
-    btn: 'select' | 'start' | 'home',
-    setter: React.Dispatch<React.SetStateAction<boolean>>
-  ) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      e.currentTarget.setPointerCapture(e.pointerId);
+  const pointerIds = useRef<Record<CenterBtn, number | null>>({ select: null, start: null, home: null });
+  const touchIds = useRef<Record<CenterBtn, number | null>>({ select: null, start: null, home: null });
+  const activeState = useRef<Record<CenterBtn, boolean>>({ select: false, start: false, home: false });
+
+  const setVisualState = (btn: CenterBtn, pressed: boolean) => {
+    if (btn === 'select') setSelectPressed(pressed);
+    else if (btn === 'start') setStartPressed(pressed);
+    else setHomePressed(pressed);
+  };
+
+  const releaseBtn = useCallback(
+    (btn: CenterBtn) => {
+      const wasActive =
+        activeState.current[btn] ||
+        pointerIds.current[btn] !== null ||
+        touchIds.current[btn] !== null;
+      pointerIds.current[btn] = null;
+      touchIds.current[btn] = null;
+      activeState.current[btn] = false;
+      if (!wasActive) return;
+
+      setVisualState(btn, false);
+      onButtonChange(btn, false);
+    },
+    [onButtonChange]
+  );
+
+  const pressBtn = useCallback(
+    (btn: CenterBtn, pointerId?: number, touchId?: number) => {
+      if (pointerId !== undefined) pointerIds.current[btn] = pointerId;
+      if (touchId !== undefined) touchIds.current[btn] = touchId;
+      activeState.current[btn] = true;
       triggerHaptic(15, 0.7, isIOS);
-      setter(true);
+      setVisualState(btn, true);
       onButtonChange(btn, true);
     },
-    onPointerUp: () => {
-      setter(false);
-      onButtonChange(btn, false);
+    [isIOS, onButtonChange]
+  );
+
+  const makeHandlers = (btn: CenterBtn) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (touchIds.current[btn] !== null) return;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
+      pressBtn(btn, e.pointerId, undefined);
     },
-    onPointerCancel: () => {
-      setter(false);
-      onButtonChange(btn, false);
+    onPointerUp: (e: React.PointerEvent) => {
+      if (pointerIds.current[btn] !== null && pointerIds.current[btn] === e.pointerId) {
+        releaseBtn(btn);
+      }
     },
+    onPointerCancel: (e: React.PointerEvent) => {
+      if (pointerIds.current[btn] !== null && pointerIds.current[btn] === e.pointerId) {
+        releaseBtn(btn);
+      }
+    },
+    onTouchStart: (e: React.TouchEvent) => {
+      if (touchIds.current[btn] !== null || e.changedTouches.length === 0) return;
+      const t = e.changedTouches[0];
+      pressBtn(btn, undefined, t.identifier);
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const tid = touchIds.current[btn];
+      if (tid === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === tid) {
+          releaseBtn(btn);
+          return;
+        }
+      }
+    },
+    onTouchCancel: () => releaseBtn(btn),
   });
+
+  useEffect(() => {
+    const keys: CenterBtn[] = ['select', 'start', 'home'];
+
+    const handleGlobalPointerRelease = (e: PointerEvent) => {
+      for (const k of keys) {
+        if (pointerIds.current[k] !== null && pointerIds.current[k] === e.pointerId) {
+          releaseBtn(k);
+        }
+      }
+    };
+
+    const handleGlobalTouchCheck = (e: TouchEvent) => {
+      if (e.touches.length === 0) {
+        for (const k of keys) releaseBtn(k);
+        return;
+      }
+      for (const k of keys) {
+        const tid = touchIds.current[k];
+        if (tid !== null) {
+          let found = false;
+          for (let i = 0; i < e.touches.length; i++) {
+            if (e.touches[i].identifier === tid) {
+              found = true;
+              break;
+            }
+          }
+          if (!found) releaseBtn(k);
+        }
+      }
+    };
+
+    const handleBlur = () => {
+      for (const k of keys) releaseBtn(k);
+    };
+
+    window.addEventListener('pointerup', handleGlobalPointerRelease, { passive: true });
+    window.addEventListener('pointercancel', handleGlobalPointerRelease, { passive: true });
+    window.addEventListener('touchend', handleGlobalTouchCheck, { passive: true });
+    window.addEventListener('touchcancel', handleGlobalTouchCheck, { passive: true });
+    window.addEventListener('blur', handleBlur);
+    document.addEventListener('visibilitychange', handleBlur);
+    return () => {
+      window.removeEventListener('pointerup', handleGlobalPointerRelease);
+      window.removeEventListener('pointercancel', handleGlobalPointerRelease);
+      window.removeEventListener('touchend', handleGlobalTouchCheck);
+      window.removeEventListener('touchcancel', handleGlobalTouchCheck);
+      window.removeEventListener('blur', handleBlur);
+      document.removeEventListener('visibilitychange', handleBlur);
+    };
+  }, [releaseBtn]);
 
   const handleTurboToggle = () => {
     const next = !turboActive;
@@ -66,7 +172,7 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
       <div className="w-full flex items-center justify-between gap-1.5">
         <button
           type="button"
-          {...makePointerHandlers('select', setSelectPressed)}
+          {...makeHandlers('select')}
           className={`flex-1 py-1 rounded-lg border text-[9px] font-black tracking-wider select-none touch-none transition-all flex items-center justify-center gap-1 ${
             selectPressed
               ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-[0_0_15px_rgba(0,240,255,1)] scale-95'
@@ -79,7 +185,7 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
 
         <button
           type="button"
-          {...makePointerHandlers('start', setStartPressed)}
+          {...makeHandlers('start')}
           className={`flex-1 py-1 rounded-lg border text-[9px] font-black tracking-wider select-none touch-none transition-all flex items-center justify-center gap-1 ${
             startPressed
               ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-[0_0_15px_rgba(0,240,255,1)] scale-95'
@@ -110,7 +216,7 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
         {/* Console Guide Reactor Orb */}
         <button
           type="button"
-          {...makePointerHandlers('home', setHomePressed)}
+          {...makeHandlers('home')}
           className={`w-9 h-9 rounded-full border-2 flex items-center justify-center font-black select-none touch-none transition-all relative shrink-0 ${
             homePressed
               ? 'bg-gradient-to-tr from-cyan-400 via-fuchsia-500 to-amber-400 text-slate-950 border-white shadow-[0_0_25px_rgba(0,240,255,1)] scale-90'

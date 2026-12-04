@@ -124,11 +124,14 @@ export const App: React.FC = () => {
     sendMouseMove,
     sendMouseClick,
     sendMouseScroll,
+    sendProfileChange,
     connectWithPin,
     disconnect,
   } = useGamepadSocket();
 
   const bluetoothGamepad = useBluetoothGamepad();
+  const bluetoothRef = useRef(bluetoothGamepad);
+  bluetoothRef.current = bluetoothGamepad;
 
   const isBleConnected = bluetoothGamepad.isConnected;
   const isWsConnected = status === 'connected';
@@ -220,15 +223,23 @@ export const App: React.FC = () => {
     }
   }, [status]);
 
+  // Sync active layout profile to host server
+  useEffect(() => {
+    if (status === 'connected') {
+      sendProfileChange(layout);
+    }
+  }, [layout, status, sendProfileChange]);
+
   // Flush neutral state on app blur or screen lock
   const flushNeutralState = useCallback(() => {
-    const neutral = JSON.parse(JSON.stringify(INITIAL_CONTROLLER_STATE));
+    const neutral: ControllerState = JSON.parse(JSON.stringify(INITIAL_CONTROLLER_STATE));
+    neutral.timestamp = Date.now();
     controllerStateRef.current = neutral;
     sendInputState(neutral);
-    if (bluetoothGamepad.isConnected) {
-      bluetoothGamepad.sendInputState(neutral);
+    if (bluetoothRef.current.isConnected) {
+      bluetoothRef.current.sendInputState(neutral);
     }
-  }, [sendInputState, bluetoothGamepad]);
+  }, [sendInputState]);
 
   useEffect(() => {
     const handleVisibility = () => {
@@ -254,105 +265,200 @@ export const App: React.FC = () => {
       next.timestamp = Date.now();
       controllerStateRef.current = next;
       sendInputState(next);
-      if (bluetoothGamepad.isConnected) {
-        bluetoothGamepad.sendInputState(next);
+      if (bluetoothRef.current.isConnected) {
+        bluetoothRef.current.sendInputState(next);
       }
     },
-    [sendInputState, bluetoothGamepad]
+    [sendInputState]
   );
+
+  // Active Keepalive + Turbo Pulse Engine:
+  // Re-transmits active held states every 75ms so server watchdog never drops held keys/sticks,
+  // and pulses face/shoulder buttons when TRB (Turbo) mode is active.
+  useEffect(() => {
+    if (effectiveStatus !== 'connected') return;
+    let turboLowPhase = false;
+    let idleTicks = 0;
+
+    const timer = setInterval(() => {
+      const cur = controllerStateRef.current;
+      const b = cur.buttons;
+      const t = cur.triggers;
+      const ax = cur.axes;
+
+      const hasActiveButton =
+        b.a || b.b || b.x || b.y ||
+        b.dpadUp || b.dpadDown || b.dpadLeft || b.dpadRight ||
+        b.l1 || b.r1 || b.l3 || b.r3 ||
+        b.start || b.select || b.home;
+      const hasActiveAnalog =
+        t.l2 > 0.02 || t.r2 > 0.02 ||
+        Math.abs(ax.leftX) > 0.01 || Math.abs(ax.leftY) > 0.01 ||
+        Math.abs(ax.rightX) > 0.01 || Math.abs(ax.rightY) > 0.01;
+
+      if (hasActiveButton || hasActiveAnalog) {
+        idleTicks = 0;
+        let payload = cur;
+        if (b.turbo && (b.a || b.b || b.x || b.y || b.l1 || b.r1)) {
+          turboLowPhase = !turboLowPhase;
+          if (turboLowPhase) {
+            payload = {
+              ...cur,
+              buttons: {
+                ...b,
+                a: false,
+                b: false,
+                x: false,
+                y: false,
+                l1: false,
+                r1: false,
+              },
+              timestamp: Date.now(),
+            };
+          } else {
+            payload = { ...cur, timestamp: Date.now() };
+          }
+        } else {
+          turboLowPhase = false;
+          payload = { ...cur, timestamp: Date.now() };
+        }
+        sendInputState(payload);
+        if (bluetoothRef.current.isConnected) {
+          bluetoothRef.current.sendInputState(payload);
+        }
+      } else {
+        turboLowPhase = false;
+        idleTicks++;
+        if (idleTicks >= 5) {
+          idleTicks = 0;
+          const keepalive = { ...cur, timestamp: Date.now() };
+          sendInputState(keepalive);
+        }
+      }
+    }, 75);
+
+    return () => clearInterval(timer);
+  }, [effectiveStatus, sendInputState]);
 
   const handleDisconnect = useCallback(() => {
     disconnect();
-    if (bluetoothGamepad.isConnected) {
-      bluetoothGamepad.disconnect();
+    if (bluetoothRef.current.isConnected) {
+      bluetoothRef.current.disconnect();
     }
-  }, [disconnect, bluetoothGamepad]);
+  }, [disconnect]);
 
-  // Input handlers
-  const handleDirectionChange = (dirs: { up: boolean; down: boolean; left: boolean; right: boolean }) => {
-    updateState((s) => ({
-      ...s,
-      buttons: {
-        ...s.buttons,
-        dpadUp: dirs.up,
-        dpadDown: dirs.down,
-        dpadLeft: dirs.left,
-        dpadRight: dirs.right,
-      },
-    }));
-  };
+  // Stable memoized input handlers (prevents window listener thrashing on 1s latency updates)
+  const handleDirectionChange = useCallback(
+    (dirs: { up: boolean; down: boolean; left: boolean; right: boolean }) => {
+      updateState((s) => ({
+        ...s,
+        buttons: {
+          ...s.buttons,
+          dpadUp: dirs.up,
+          dpadDown: dirs.down,
+          dpadLeft: dirs.left,
+          dpadRight: dirs.right,
+        },
+      }));
+    },
+    [updateState]
+  );
 
-  const handleActionButtonChange = (btn: 'a' | 'b' | 'x' | 'y', pressed: boolean) => {
-    updateState((s) => ({
-      ...s,
-      buttons: {
-        ...s.buttons,
-        [btn]: pressed,
-      },
-    }));
-  };
+  const handleActionButtonChange = useCallback(
+    (btn: 'a' | 'b' | 'x' | 'y', pressed: boolean) => {
+      updateState((s) => ({
+        ...s,
+        buttons: {
+          ...s.buttons,
+          [btn]: pressed,
+        },
+      }));
+    },
+    [updateState]
+  );
 
-  const handleBumperChange = (bumper: 'l1' | 'r1', pressed: boolean) => {
-    updateState((s) => ({
-      ...s,
-      buttons: {
-        ...s.buttons,
-        [bumper]: pressed,
-      },
-    }));
-  };
+  const handleBumperChange = useCallback(
+    (bumper: 'l1' | 'r1', pressed: boolean) => {
+      updateState((s) => ({
+        ...s,
+        buttons: {
+          ...s.buttons,
+          [bumper]: pressed,
+        },
+      }));
+    },
+    [updateState]
+  );
 
-  const handleTriggerChange = (trigger: 'l2' | 'r2', value: number) => {
-    updateState((s) => ({
-      ...s,
-      triggers: {
-        ...s.triggers,
-        [trigger]: value,
-      },
-    }));
-  };
+  const handleTriggerChange = useCallback(
+    (trigger: 'l2' | 'r2', value: number) => {
+      updateState((s) => ({
+        ...s,
+        triggers: {
+          ...s.triggers,
+          [trigger]: value,
+        },
+      }));
+    },
+    [updateState]
+  );
 
-  const handleLeftStickMove = (x: number, y: number) => {
-    updateState((s) => ({
-      ...s,
-      axes: {
-        ...s.axes,
-        leftX: x,
-        leftY: y,
-      },
-    }));
-  };
+  const handleLeftStickMove = useCallback(
+    (x: number, y: number) => {
+      updateState((s) => ({
+        ...s,
+        axes: {
+          ...s.axes,
+          leftX: x,
+          leftY: y,
+        },
+      }));
+    },
+    [updateState]
+  );
 
-  const handleRightStickMove = (x: number, y: number) => {
-    updateState((s) => ({
-      ...s,
-      axes: {
-        ...s.axes,
-        rightX: x,
-        rightY: y,
-      },
-    }));
-  };
+  const handleRightStickMove = useCallback(
+    (x: number, y: number) => {
+      updateState((s) => ({
+        ...s,
+        axes: {
+          ...s.axes,
+          rightX: x,
+          rightY: y,
+        },
+      }));
+    },
+    [updateState]
+  );
 
-  const handleStickClick = (stick: 'l3' | 'r3', pressed: boolean) => {
-    updateState((s) => ({
-      ...s,
-      buttons: {
-        ...s.buttons,
-        [stick]: pressed,
-      },
-    }));
-  };
+  const handleStickClick = useCallback(
+    (stick: 'l3' | 'r3', pressed: boolean) => {
+      updateState((s) => ({
+        ...s,
+        buttons: {
+          ...s.buttons,
+          [stick]: pressed,
+        },
+      }));
+    },
+    [updateState]
+  );
 
-  const handleCenterButtonChange = (btn: 'select' | 'start' | 'home' | 'turbo', pressed: boolean) => {
-    updateState((s) => ({
-      ...s,
-      buttons: {
-        ...s.buttons,
-        [btn]: pressed,
-      },
-    }));
-  };
+  const handleCenterButtonChange = useCallback(
+    (btn: 'select' | 'start' | 'home' | 'turbo', pressed: boolean) => {
+      updateState((s) => ({
+        ...s,
+        buttons: {
+          ...s.buttons,
+          [btn]: pressed,
+        },
+      }));
+    },
+    [updateState]
+  );
+
+  const handleL3Toggle = useCallback((pressed: boolean) => handleStickClick('l3', pressed), [handleStickClick]);
+  const handleR3Toggle = useCallback((pressed: boolean) => handleStickClick('r3', pressed), [handleStickClick]);
 
   return (
     <div
@@ -460,7 +566,7 @@ export const App: React.FC = () => {
             clickLabel="L3"
             config={leftStickConfig}
             onMove={handleLeftStickMove}
-            onClickToggle={(pressed) => handleStickClick('l3', pressed)}
+            onClickToggle={handleL3Toggle}
             size={stickSize}
             isIOS={isIOS}
           />
@@ -488,7 +594,7 @@ export const App: React.FC = () => {
             clickLabel="R3"
             config={rightStickConfig}
             onMove={handleRightStickMove}
-            onClickToggle={(pressed) => handleStickClick('r3', pressed)}
+            onClickToggle={handleR3Toggle}
             size={stickSize}
             isIOS={isIOS}
           />

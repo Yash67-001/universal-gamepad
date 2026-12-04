@@ -46,6 +46,7 @@ export interface DesktopDashboardState {
     lastSequence: number;
     packetLoss: number;
   };
+  activeProfile: string;
   latestGamepadState: ControllerState;
 }
 
@@ -142,6 +143,16 @@ export class HostService {
       await this.updateQrCode();
       this.broadcastDashboardState();
       res.json({ success: true, session: this.sessionManager.getCurrentSession() });
+    });
+
+    // API to select active controller profile
+    this.app.post('/api/select-profile', (req, res) => {
+      const { profile } = req.body || {};
+      if (typeof profile === 'string') {
+        this.inputEngine.setProfileByType(profile);
+        this.broadcastDashboardState();
+      }
+      res.json({ success: true, activeProfile: this.inputEngine.getProfile().type });
     });
 
     // API to disconnect active phone
@@ -282,6 +293,9 @@ export class HostService {
               // Direct scroll wheel from phone Touchpad!
               const dy = Number(data.deltaY) || 0;
               this.inputEngine.scrollMouseNative(dy);
+            } else if (data.type === 'set_profile' && typeof data.profile === 'string') {
+              this.inputEngine.setProfileByType(data.profile);
+              this.broadcastDashboardState();
             }
           } catch (err) {
             console.error('Invalid JSON message on gamepad-ws:', err);
@@ -420,7 +434,7 @@ export class HostService {
       qrCodeDataUrl: this.qrCodeDataUrl,
       pairingUrl: this.pairingUrl,
       session: this.sessionManager.getCurrentSession(),
-      driverReport: DriverManager.checkDriverStatus(),
+      driverReport: DriverManager.checkDriverStatus(this.inputEngine.isAccessibilityGranted()),
       transports: this.currentTransports || undefined,
       connectedDevice: this.connectedDeviceMeta,
       metrics: {
@@ -429,6 +443,7 @@ export class HostService {
         lastSequence: this.lastSeq,
         packetLoss: 0,
       },
+      activeProfile: this.inputEngine.getProfile().type,
       latestGamepadState: this.latestState,
     };
   }

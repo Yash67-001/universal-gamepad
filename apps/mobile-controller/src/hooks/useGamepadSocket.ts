@@ -23,6 +23,7 @@ interface UseGamepadSocketResult {
   sendMouseMove: (dx: number, dy: number) => void;
   sendMouseClick: (button: 'left' | 'right', down: boolean) => void;
   sendMouseScroll: (deltaY: number) => void;
+  sendProfileChange: (profile: string) => void;
   connectWithPin: (pin: string, hostOverride?: string, portOverride?: number) => void;
   disconnect: () => void;
 }
@@ -228,6 +229,11 @@ export function useGamepadSocket(): UseGamepadSocketResult {
     socketRef.current.send(JSON.stringify({ type: 'mouse_scroll', deltaY }));
   }, []);
 
+  const sendProfileChange = useCallback((profile: string) => {
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+    socketRef.current.send(JSON.stringify({ type: 'set_profile', profile }));
+  }, []);
+
   return {
     status,
     latency,
@@ -237,6 +243,7 @@ export function useGamepadSocket(): UseGamepadSocketResult {
     sendMouseMove,
     sendMouseClick,
     sendMouseScroll,
+    sendProfileChange,
     connectWithPin,
     disconnect,
   };

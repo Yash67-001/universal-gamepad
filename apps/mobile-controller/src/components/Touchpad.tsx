@@ -27,7 +27,13 @@ export const Touchpad: React.FC<TouchpadProps> = ({
   const totalTravel = useRef<number>(0);
   const lastHapticDist = useRef<number>(0);
   const activePointerId = useRef<number | null>(null);
-  const touchFingerCount = useRef<number>(1);
+  const activePadTouches = useRef<Set<number>>(new Set());
+  const maxFingerCount = useRef<number>(0);
+
+  const leftTouchId = useRef<number | null>(null);
+  const leftPointerId = useRef<number | null>(null);
+  const rightTouchId = useRef<number | null>(null);
+  const rightPointerId = useRef<number | null>(null);
 
   const [isHovered, setIsHovered] = useState(false);
   const [leftClickDown, setLeftClickDown] = useState(false);
@@ -37,7 +43,6 @@ export const Touchpad: React.FC<TouchpadProps> = ({
   // Reticle feedback DOM ref for 120Hz smooth zero-react-render tracking
   const reticleRef = useRef<HTMLDivElement>(null);
 
-  // Unified start handler for both Pointer and Touch events
   const onStartInteraction = (clientX: number, clientY: number, pointerId?: number) => {
     if (pointerId !== undefined) {
       activePointerId.current = pointerId;
@@ -57,9 +62,8 @@ export const Touchpad: React.FC<TouchpadProps> = ({
     }
   };
 
-  // Unified move handler
   const onMoveInteraction = (clientX: number, clientY: number, pointerId?: number) => {
-    if (pointerId !== undefined && activePointerId.current !== null && activePointerId.current !== pointerId) {
+    if (pointerId !== undefined && activePointerId.current !== pointerId) {
       return;
     }
 
@@ -76,9 +80,7 @@ export const Touchpad: React.FC<TouchpadProps> = ({
       triggerHaptic('selection', 0.6, isIOS);
     }
 
-    // Ballistic acceleration curve for desktop mouse control:
-    // Small slow movements are high-precision (2.4x factor)
-    // Fast swipes accelerate smoothly across the screen (up to 4.8x factor)
+    // Ballistic acceleration curve for desktop mouse control
     const accel = Math.min(4.8, 2.4 + dist * 0.12);
     const scaledDx = rawDx * accel;
     const scaledDy = rawDy * accel;
@@ -107,8 +109,7 @@ export const Touchpad: React.FC<TouchpadProps> = ({
     }
   };
 
-  // Unified end handler
-  const onEndInteraction = () => {
+  const onEndInteraction = (fingerCount: number) => {
     activePointerId.current = null;
     setIsHovered(false);
 
@@ -116,30 +117,29 @@ export const Touchpad: React.FC<TouchpadProps> = ({
       reticleRef.current.style.opacity = '0';
     }
 
-    // Tap-to-Click detection: if finger tapped for < 320ms and moved < 18px
+    // Tap-to-Click detection: 1-finger tap = Left Click, 2-finger tap = Right Click
     const duration = Date.now() - pointerStartTime.current;
-    if (duration < 320 && totalTravel.current < 18) {
-      if (touchFingerCount.current >= 2) {
-        // Two-Finger Tap -> Right Click!
+    const travelThreshold = fingerCount >= 2 ? 24 : 18;
+    if (duration < 340 && totalTravel.current < travelThreshold) {
+      if (fingerCount >= 2) {
         triggerHaptic('heavy', 1.0, isIOS);
         onMouseClick('right', true);
-        setTimeout(() => onMouseClick('right', false), 40);
+        setTimeout(() => onMouseClick('right', false), 45);
         setTelemetry('2-FINGER // RIGHT CLICK');
       } else {
-        // One-Finger Tap -> Left Click!
         triggerHaptic('heavy', 1.0, isIOS);
         onMouseClick('left', true);
-        setTimeout(() => onMouseClick('left', false), 40);
+        setTimeout(() => onMouseClick('left', false), 45);
         setTelemetry('LEFT TAP // CLICK');
       }
     } else {
       setTelemetry('AIM // IDLE');
     }
-    touchFingerCount.current = 1;
   };
 
-  // Pointer Event Handlers
+  // Mouse/Pen Pointer Event Handlers (ignore touch to avoid double-firing with Touch Events)
   const handlePadPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {}
@@ -147,74 +147,106 @@ export const Touchpad: React.FC<TouchpadProps> = ({
   };
 
   const handlePadPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
     onMoveInteraction(e.clientX, e.clientY, e.pointerId);
   };
 
-  const handlePadPointerUp = () => {
-    onEndInteraction();
+  const handlePadPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    if (activePointerId.current === e.pointerId) {
+      onEndInteraction(1);
+    }
   };
 
-  // Direct Touch Event Handlers (High-priority on iOS Safari to bypass browser gesture cancellations)
+  // Direct Touch Event Handlers on Pad Surface
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    touchFingerCount.current = e.touches.length;
-    if (e.touches.length > 0) {
-      const t = e.touches[0];
+    const wasEmpty = activePadTouches.current.size === 0;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      activePadTouches.current.add(e.changedTouches[i].identifier);
+    }
+    maxFingerCount.current = Math.max(maxFingerCount.current, activePadTouches.current.size);
+
+    if (wasEmpty && e.changedTouches.length > 0) {
+      const t = e.changedTouches[0];
       onStartInteraction(t.clientX, t.clientY);
     }
   };
 
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.cancelable) e.preventDefault();
-    if (e.touches.length > touchFingerCount.current) {
-      touchFingerCount.current = e.touches.length;
-    }
-    if (e.touches.length > 0) {
+    if (activePadTouches.current.size === 0) return;
+    maxFingerCount.current = Math.max(maxFingerCount.current, activePadTouches.current.size);
+    // Track primary finger for smooth cursor motion when 1 finger is gliding
+    if (activePadTouches.current.size === 1 && e.touches.length > 0) {
       const t = e.touches[0];
       onMoveInteraction(t.clientX, t.clientY);
     }
   };
 
-  const handleTouchEnd = () => {
-    onEndInteraction();
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      activePadTouches.current.delete(e.changedTouches[i].identifier);
+    }
+    if (activePadTouches.current.size === 0) {
+      const count = Math.max(1, maxFingerCount.current);
+      maxFingerCount.current = 0;
+      onEndInteraction(count);
+    }
   };
 
-  const handleLeftDown = (e: React.SyntheticEvent) => {
-    e.stopPropagation();
+  const handleTouchCancel = () => {
+    activePadTouches.current.clear();
+    maxFingerCount.current = 0;
+    activePointerId.current = null;
+    setIsHovered(false);
+    if (reticleRef.current) reticleRef.current.style.opacity = '0';
+  };
+
+  // Dedicated Bottom Button Handlers (Isolated per touchId / pointerType to prevent double clicks)
+  const triggerLeftDown = useCallback(() => {
     setLeftClickDown(true);
     triggerHaptic('heavy', 1.0, isIOS);
     onMouseClick('left', true);
-  };
-  const handleLeftUp = (e: React.SyntheticEvent) => {
-    e.stopPropagation();
-    setLeftClickDown(false);
-    onMouseClick('left', false);
-  };
+  }, [isIOS, onMouseClick]);
 
-  const handleRightDown = (e: React.SyntheticEvent) => {
-    e.stopPropagation();
+  const triggerLeftUp = useCallback(() => {
+    setLeftClickDown((prev) => {
+      if (!prev) return prev;
+      onMouseClick('left', false);
+      return false;
+    });
+  }, [onMouseClick]);
+
+  const triggerRightDown = useCallback(() => {
     setRightClickDown(true);
     triggerHaptic('heavy', 1.0, isIOS);
     onMouseClick('right', true);
-  };
-  const handleRightUp = (e: React.SyntheticEvent) => {
-    e.stopPropagation();
-    setRightClickDown(false);
-    onMouseClick('right', false);
-  };
+  }, [isIOS, onMouseClick]);
+
+  const triggerRightUp = useCallback(() => {
+    setRightClickDown((prev) => {
+      if (!prev) return prev;
+      onMouseClick('right', false);
+      return false;
+    });
+  }, [onMouseClick]);
 
   // Safety flush on blur
   useEffect(() => {
     const handleReset = () => {
       activePointerId.current = null;
+      activePadTouches.current.clear();
+      maxFingerCount.current = 0;
+      leftTouchId.current = null;
+      leftPointerId.current = null;
+      rightTouchId.current = null;
+      rightPointerId.current = null;
       setIsHovered(false);
-      setLeftClickDown(false);
-      setRightClickDown(false);
-      onMouseClick('left', false);
-      onMouseClick('right', false);
+      triggerLeftUp();
+      triggerRightUp();
     };
     window.addEventListener('blur', handleReset);
     return () => window.removeEventListener('blur', handleReset);
-  }, [onMouseClick]);
+  }, [triggerLeftUp, triggerRightUp]);
 
   return (
     <div
@@ -231,7 +263,7 @@ export const Touchpad: React.FC<TouchpadProps> = ({
         </div>
 
         <div className="flex items-center gap-1">
-          <span className="text-[8px] text-slate-400 hidden sm:inline">TAP TO CLICK</span>
+          <span className="text-[8px] text-slate-400 hidden sm:inline">TAP = CLICK • 2-TAP = RIGHT</span>
           {onClose && (
             <button
               type="button"
@@ -255,7 +287,7 @@ export const Touchpad: React.FC<TouchpadProps> = ({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
         className={`flex-1 relative touch-none cursor-crosshair overflow-hidden transition-colors ${
           isHovered
             ? 'bg-cyan-950/20 shadow-[inset_0_0_20px_rgba(0,240,255,0.15)]'
@@ -293,12 +325,47 @@ export const Touchpad: React.FC<TouchpadProps> = ({
         {/* Left Click Trigger Button */}
         <button
           type="button"
-          onPointerDown={handleLeftDown}
-          onPointerUp={handleLeftUp}
-          onPointerCancel={handleLeftUp}
-          onTouchStart={(e) => { e.preventDefault(); handleLeftDown(e); }}
-          onTouchEnd={(e) => { e.preventDefault(); handleLeftUp(e); }}
-          onTouchCancel={(e) => { e.preventDefault(); handleLeftUp(e); }}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'touch') return;
+            e.stopPropagation();
+            leftPointerId.current = e.pointerId;
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {}
+            triggerLeftDown();
+          }}
+          onPointerUp={(e) => {
+            if (e.pointerType === 'touch') return;
+            e.stopPropagation();
+            if (leftPointerId.current === e.pointerId) {
+              leftPointerId.current = null;
+              triggerLeftUp();
+            }
+          }}
+          onPointerCancel={() => {
+            leftPointerId.current = null;
+            triggerLeftUp();
+          }}
+          onTouchStart={(e) => {
+            e.stopPropagation();
+            if (leftTouchId.current !== null || e.changedTouches.length === 0) return;
+            leftTouchId.current = e.changedTouches[0].identifier;
+            triggerLeftDown();
+          }}
+          onTouchEnd={(e) => {
+            e.stopPropagation();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              if (e.changedTouches[i].identifier === leftTouchId.current) {
+                leftTouchId.current = null;
+                triggerLeftUp();
+                return;
+              }
+            }
+          }}
+          onTouchCancel={() => {
+            leftTouchId.current = null;
+            triggerLeftUp();
+          }}
           className={`flex-1 py-1.5 flex items-center justify-center gap-1.5 text-[9px] font-black font-mono tracking-wider border-r border-slate-800 select-none touch-none transition-all ${
             leftClickDown
               ? 'bg-gradient-to-r from-cyan-400 to-cyan-500 text-slate-950 shadow-[0_0_15px_rgba(0,240,255,1)] scale-[0.98]'
@@ -312,12 +379,47 @@ export const Touchpad: React.FC<TouchpadProps> = ({
         {/* Right Click Trigger Button */}
         <button
           type="button"
-          onPointerDown={handleRightDown}
-          onPointerUp={handleRightUp}
-          onPointerCancel={handleRightUp}
-          onTouchStart={(e) => { e.preventDefault(); handleRightDown(e); }}
-          onTouchEnd={(e) => { e.preventDefault(); handleRightUp(e); }}
-          onTouchCancel={(e) => { e.preventDefault(); handleRightUp(e); }}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'touch') return;
+            e.stopPropagation();
+            rightPointerId.current = e.pointerId;
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {}
+            triggerRightDown();
+          }}
+          onPointerUp={(e) => {
+            if (e.pointerType === 'touch') return;
+            e.stopPropagation();
+            if (rightPointerId.current === e.pointerId) {
+              rightPointerId.current = null;
+              triggerRightUp();
+            }
+          }}
+          onPointerCancel={() => {
+            rightPointerId.current = null;
+            triggerRightUp();
+          }}
+          onTouchStart={(e) => {
+            e.stopPropagation();
+            if (rightTouchId.current !== null || e.changedTouches.length === 0) return;
+            rightTouchId.current = e.changedTouches[0].identifier;
+            triggerRightDown();
+          }}
+          onTouchEnd={(e) => {
+            e.stopPropagation();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              if (e.changedTouches[i].identifier === rightTouchId.current) {
+                rightTouchId.current = null;
+                triggerRightUp();
+                return;
+              }
+            }
+          }}
+          onTouchCancel={() => {
+            rightTouchId.current = null;
+            triggerRightUp();
+          }}
           className={`flex-1 py-1.5 flex items-center justify-center gap-1.5 text-[9px] font-black font-mono tracking-wider select-none touch-none transition-all ${
             rightClickDown
               ? 'bg-gradient-to-r from-fuchsia-400 to-fuchsia-500 text-white shadow-[0_0_15px_rgba(232,121,249,1)] scale-[0.98]'

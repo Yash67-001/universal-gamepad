@@ -91,6 +91,9 @@ export const App: React.FC = () => {
               if (msg.data.metrics) {
                 setLiveMetrics(msg.data.metrics);
               }
+              if (msg.data.activeProfile) {
+                setSelectedProfile(msg.data.activeProfile as ControllerProfileType);
+              }
             } else if (msg.type === 'gamepad_state') {
               setLiveGamepadState(msg.state);
               if (msg.metrics) {
@@ -120,6 +123,7 @@ export const App: React.FC = () => {
         setDashboardData(data);
         if (data.latestGamepadState) setLiveGamepadState(data.latestGamepadState);
         if (data.metrics) setLiveMetrics(data.metrics);
+        if (data.activeProfile) setSelectedProfile(data.activeProfile as ControllerProfileType);
       })
       .catch(() => {});
 
@@ -162,6 +166,19 @@ export const App: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to select interface:', err);
+    }
+  };
+
+  const handleSelectProfile = async (profile: ControllerProfileType) => {
+    setSelectedProfile(profile);
+    try {
+      await fetch(`http://${window.location.hostname || '127.0.0.1'}:8080/api/select-profile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile }),
+      });
+    } catch (err) {
+      console.error('Failed to update active profile:', err);
     }
   };
 
@@ -243,7 +260,7 @@ export const App: React.FC = () => {
 
           <ProfileSelector
             currentProfile={selectedProfile}
-            onSelectProfile={setSelectedProfile}
+            onSelectProfile={handleSelectProfile}
           />
 
           <DriverCard report={dashboardData?.driverReport} />

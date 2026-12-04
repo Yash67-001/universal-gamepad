@@ -8,6 +8,8 @@ interface TriggerBarProps {
   children?: React.ReactNode;
 }
 
+type ShoulderKey = 'l1' | 'r1' | 'l2' | 'r2';
+
 export const TriggerBar: React.FC<TriggerBarProps> = ({
   onBumperChange,
   onTriggerChange,
@@ -19,117 +21,248 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
   const [l2Value, setL2Value] = useState(0);
   const [r2Value, setR2Value] = useState(0);
 
-  const l2Pointer = useRef<number | null>(null);
-  const r2Pointer = useRef<number | null>(null);
-  const l2StartPos = useRef<number>(0);
-  const r2StartPos = useRef<number>(0);
+  const pointerIds = useRef<Record<ShoulderKey, number | null>>({
+    l1: null,
+    r1: null,
+    l2: null,
+    r2: null,
+  });
+  const touchIds = useRef<Record<ShoulderKey, number | null>>({
+    l1: null,
+    r1: null,
+    l2: null,
+    r2: null,
+  });
+  const triggerStartY = useRef<{ l2: number; r2: number }>({ l2: 0, r2: 0 });
+  const activeState = useRef<Record<ShoulderKey, boolean>>({
+    l1: false,
+    r1: false,
+    l2: false,
+    r2: false,
+  });
 
-  // L1 Bumper
-  const handleL1Down = (e: React.PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    triggerHaptic('light', 0.8, isIOS);
-    setL1Pressed(true);
-    onBumperChange('l1', true);
-  };
-  const handleL1Up = () => {
-    setL1Pressed(false);
-    onBumperChange('l1', false);
-  };
+  const releaseControl = useCallback(
+    (key: ShoulderKey) => {
+      const wasActive =
+        activeState.current[key] ||
+        pointerIds.current[key] !== null ||
+        touchIds.current[key] !== null;
+      pointerIds.current[key] = null;
+      touchIds.current[key] = null;
+      activeState.current[key] = false;
+      if (!wasActive) return;
 
-  // R1 Bumper
-  const handleR1Down = (e: React.PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    triggerHaptic('light', 0.8, isIOS);
-    setR1Pressed(true);
-    onBumperChange('r1', true);
-  };
-  const handleR1Up = () => {
-    setR1Pressed(false);
-    onBumperChange('r1', false);
-  };
+      if (key === 'l1') {
+        setL1Pressed(false);
+        onBumperChange('l1', false);
+      } else if (key === 'r1') {
+        setR1Pressed(false);
+        onBumperChange('r1', false);
+      } else if (key === 'l2') {
+        setL2Value(0);
+        onTriggerChange('l2', 0);
+      } else {
+        setR2Value(0);
+        onTriggerChange('r2', 0);
+      }
+    },
+    [onBumperChange, onTriggerChange]
+  );
 
-  // L2 Analog Trigger (Pull down for progressive pressure)
-  const handleL2Down = (e: React.PointerEvent) => {
-    l2Pointer.current = e.pointerId;
-    l2StartPos.current = e.clientY;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    triggerHaptic('heavy', 0.9, isIOS);
-    setL2Value(1.0);
-    onTriggerChange('l2', 1.0);
-  };
-  const handleL2Move = (e: React.PointerEvent) => {
-    if (l2Pointer.current === e.pointerId) {
-      const delta = e.clientY - l2StartPos.current;
-      const normalized = Math.max(0.05, Math.min(1.0, 1.0 - delta / 50));
-      setL2Value(normalized);
-      onTriggerChange('l2', normalized);
-    }
-  };
-  const handleL2Up = (e: React.PointerEvent) => {
-    if (l2Pointer.current === e.pointerId) {
-      l2Pointer.current = null;
-      setL2Value(0);
-      onTriggerChange('l2', 0);
-    }
-  };
+  const pressBumper = useCallback(
+    (key: 'l1' | 'r1', pointerId?: number, touchId?: number) => {
+      if (pointerId !== undefined) pointerIds.current[key] = pointerId;
+      if (touchId !== undefined) touchIds.current[key] = touchId;
+      activeState.current[key] = true;
+      triggerHaptic('light', 0.8, isIOS);
+      if (key === 'l1') {
+        setL1Pressed(true);
+      } else {
+        setR1Pressed(true);
+      }
+      onBumperChange(key, true);
+    },
+    [isIOS, onBumperChange]
+  );
 
-  // R2 Analog Trigger
-  const handleR2Down = (e: React.PointerEvent) => {
-    r2Pointer.current = e.pointerId;
-    r2StartPos.current = e.clientY;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    triggerHaptic('heavy', 0.9, isIOS);
-    setR2Value(1.0);
-    onTriggerChange('r2', 1.0);
-  };
-  const handleR2Move = (e: React.PointerEvent) => {
-    if (r2Pointer.current === e.pointerId) {
-      const delta = e.clientY - r2StartPos.current;
-      const normalized = Math.max(0.05, Math.min(1.0, 1.0 - delta / 50));
-      setR2Value(normalized);
-      onTriggerChange('r2', normalized);
-    }
-  };
-  const handleR2Up = (e: React.PointerEvent) => {
-    if (r2Pointer.current === e.pointerId) {
-      r2Pointer.current = null;
-      setR2Value(0);
-      onTriggerChange('r2', 0);
-    }
-  };
+  const pressTrigger = useCallback(
+    (key: 'l2' | 'r2', clientY: number, pointerId?: number, touchId?: number) => {
+      if (pointerId !== undefined) pointerIds.current[key] = pointerId;
+      if (touchId !== undefined) touchIds.current[key] = touchId;
+      activeState.current[key] = true;
+      triggerStartY.current[key] = clientY;
+      triggerHaptic('heavy', 0.9, isIOS);
+      if (key === 'l2') {
+        setL2Value(1.0);
+      } else {
+        setR2Value(1.0);
+      }
+      onTriggerChange(key, 1.0);
+    },
+    [isIOS, onTriggerChange]
+  );
+
+  const moveTrigger = useCallback(
+    (key: 'l2' | 'r2', clientY: number) => {
+      const delta = clientY - triggerStartY.current[key];
+      // Deadzone 8px before varying analog pressure on pull-down
+      const normalized = delta <= 8 ? 1.0 : Math.max(0.1, Math.min(1.0, 1.0 - (delta - 8) / 50));
+      if (key === 'l2') {
+        setL2Value(normalized);
+      } else {
+        setR2Value(normalized);
+      }
+      onTriggerChange(key, normalized);
+    },
+    [onTriggerChange]
+  );
+
+  const makeBumperEvents = (key: 'l1' | 'r1') => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (touchIds.current[key] !== null) return;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
+      pressBumper(key, e.pointerId, undefined);
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      if (pointerIds.current[key] !== null && pointerIds.current[key] === e.pointerId) {
+        releaseControl(key);
+      }
+    },
+    onPointerCancel: (e: React.PointerEvent) => {
+      if (pointerIds.current[key] !== null && pointerIds.current[key] === e.pointerId) {
+        releaseControl(key);
+      }
+    },
+    onTouchStart: (e: React.TouchEvent) => {
+      if (touchIds.current[key] !== null || e.changedTouches.length === 0) return;
+      const t = e.changedTouches[0];
+      pressBumper(key, undefined, t.identifier);
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const tid = touchIds.current[key];
+      if (tid === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === tid) {
+          releaseControl(key);
+          return;
+        }
+      }
+    },
+    onTouchCancel: () => releaseControl(key),
+  });
+
+  const makeTriggerEvents = (key: 'l2' | 'r2') => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (touchIds.current[key] !== null) return;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
+      pressTrigger(key, e.clientY, e.pointerId, undefined);
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (pointerIds.current[key] !== null && pointerIds.current[key] === e.pointerId) {
+        moveTrigger(key, e.clientY);
+      }
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      if (pointerIds.current[key] !== null && pointerIds.current[key] === e.pointerId) {
+        releaseControl(key);
+      }
+    },
+    onPointerCancel: (e: React.PointerEvent) => {
+      if (pointerIds.current[key] !== null && pointerIds.current[key] === e.pointerId) {
+        releaseControl(key);
+      }
+    },
+    onTouchStart: (e: React.TouchEvent) => {
+      if (touchIds.current[key] !== null || e.changedTouches.length === 0) return;
+      const t = e.changedTouches[0];
+      pressTrigger(key, t.clientY, undefined, t.identifier);
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      const tid = touchIds.current[key];
+      if (tid === null) return;
+      for (let i = 0; i < e.touches.length; i++) {
+        if (e.touches[i].identifier === tid) {
+          moveTrigger(key, e.touches[i].clientY);
+          return;
+        }
+      }
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const tid = touchIds.current[key];
+      if (tid === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === tid) {
+          releaseControl(key);
+          return;
+        }
+      }
+    },
+    onTouchCancel: () => releaseControl(key),
+  });
 
   const resetAll = useCallback(() => {
-    setL1Pressed(false);
-    setR1Pressed(false);
-    setL2Value(0);
-    setR2Value(0);
-    onBumperChange('l1', false);
-    onBumperChange('r1', false);
-    onTriggerChange('l2', 0);
-    onTriggerChange('r2', 0);
-  }, [onBumperChange, onTriggerChange]);
+    const keys: ShoulderKey[] = ['l1', 'r1', 'l2', 'r2'];
+    for (const k of keys) {
+      releaseControl(k);
+    }
+  }, [releaseControl]);
 
   useEffect(() => {
-    const handleGlobalTouchEnd = (e: TouchEvent) => {
-      if (e.touches.length === 0) {
-        resetAll();
+    const keys: ShoulderKey[] = ['l1', 'r1', 'l2', 'r2'];
+
+    const handleGlobalPointerRelease = (e: PointerEvent) => {
+      for (const k of keys) {
+        if (pointerIds.current[k] !== null && pointerIds.current[k] === e.pointerId) {
+          releaseControl(k);
+        }
       }
     };
-    window.addEventListener('pointerup', resetAll, { passive: true });
-    window.addEventListener('pointercancel', resetAll, { passive: true });
-    window.addEventListener('touchend', handleGlobalTouchEnd, { passive: true });
-    window.addEventListener('touchcancel', handleGlobalTouchEnd, { passive: true });
+
+    const handleGlobalTouchCheck = (e: TouchEvent) => {
+      if (e.touches.length === 0) {
+        resetAll();
+        return;
+      }
+      for (const k of keys) {
+        const tid = touchIds.current[k];
+        if (tid !== null) {
+          let found = false;
+          for (let i = 0; i < e.touches.length; i++) {
+            if (e.touches[i].identifier === tid) {
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            releaseControl(k);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('pointerup', handleGlobalPointerRelease, { passive: true });
+    window.addEventListener('pointercancel', handleGlobalPointerRelease, { passive: true });
+    window.addEventListener('touchend', handleGlobalTouchCheck, { passive: true });
+    window.addEventListener('touchcancel', handleGlobalTouchCheck, { passive: true });
+    window.addEventListener('touchmove', handleGlobalTouchCheck, { passive: true });
     window.addEventListener('blur', resetAll);
+    window.addEventListener('contextmenu', resetAll);
     document.addEventListener('visibilitychange', resetAll);
     return () => {
-      window.removeEventListener('pointerup', resetAll);
-      window.removeEventListener('pointercancel', resetAll);
-      window.removeEventListener('touchend', handleGlobalTouchEnd);
-      window.removeEventListener('touchcancel', handleGlobalTouchEnd);
+      window.removeEventListener('pointerup', handleGlobalPointerRelease);
+      window.removeEventListener('pointercancel', handleGlobalPointerRelease);
+      window.removeEventListener('touchend', handleGlobalTouchCheck);
+      window.removeEventListener('touchcancel', handleGlobalTouchCheck);
+      window.removeEventListener('touchmove', handleGlobalTouchCheck);
       window.removeEventListener('blur', resetAll);
+      window.removeEventListener('contextmenu', resetAll);
       document.removeEventListener('visibilitychange', resetAll);
     };
-  }, [resetAll]);
+  }, [releaseControl, resetAll]);
 
   // Progressive LED segment bar
   const renderLedSegments = (val: number) => {
@@ -159,10 +292,7 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
       <div className="flex items-center gap-1.5 sm:gap-2">
         {/* L2 Analog Trigger Pedal - Sculpted Shoulder Contour */}
         <div
-          onPointerDown={handleL2Down}
-          onPointerMove={handleL2Move}
-          onPointerUp={handleL2Up}
-          onPointerCancel={handleL2Up}
+          {...makeTriggerEvents('l2')}
           className={`relative min-w-[58px] px-3.5 py-1.5 rounded-tl-2xl rounded-tr-lg rounded-bl-xl rounded-br-md border flex flex-col items-center justify-center font-bold text-xs select-none touch-none overflow-hidden transition-all duration-100 ${
             l2Value > 0
               ? 'border-cyan-400 bg-gradient-to-b from-cyan-950 via-cyan-900/50 to-slate-950 text-cyan-200 shadow-[0_0_24px_rgba(0,240,255,0.7)] scale-95 ring-1 ring-cyan-300/40'
@@ -188,9 +318,7 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
         {/* L1 Tactile Bumper */}
         <button
           type="button"
-          onPointerDown={handleL1Down}
-          onPointerUp={handleL1Up}
-          onPointerCancel={handleL1Up}
+          {...makeBumperEvents('l1')}
           className={`min-w-[52px] px-4 py-2 rounded-xl border font-black text-xs tracking-wider select-none touch-none transition-all ${
             l1Pressed
               ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 border-white shadow-[0_0_25px_rgba(0,240,255,1)] scale-95 ring-1 ring-white/50'
@@ -213,9 +341,7 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
         {/* R1 Tactile Bumper */}
         <button
           type="button"
-          onPointerDown={handleR1Down}
-          onPointerUp={handleR1Up}
-          onPointerCancel={handleR1Up}
+          {...makeBumperEvents('r1')}
           className={`min-w-[52px] px-4 py-2 rounded-xl border font-black text-xs tracking-wider select-none touch-none transition-all ${
             r1Pressed
               ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 border-white shadow-[0_0_25px_rgba(0,240,255,1)] scale-95 ring-1 ring-white/50'
@@ -227,10 +353,7 @@ export const TriggerBar: React.FC<TriggerBarProps> = ({
 
         {/* R2 Analog Trigger Pedal - Sculpted Shoulder Contour */}
         <div
-          onPointerDown={handleR2Down}
-          onPointerMove={handleR2Move}
-          onPointerUp={handleR2Up}
-          onPointerCancel={handleR2Up}
+          {...makeTriggerEvents('r2')}
           className={`relative min-w-[58px] px-3.5 py-1.5 rounded-tr-2xl rounded-tl-lg rounded-br-xl rounded-bl-md border flex flex-col items-center justify-center font-bold text-xs select-none touch-none overflow-hidden transition-all duration-100 ${
             r2Value > 0
               ? 'border-cyan-400 bg-gradient-to-b from-cyan-950 via-cyan-900/50 to-slate-950 text-cyan-200 shadow-[0_0_24px_rgba(0,240,255,0.7)] scale-95 ring-1 ring-cyan-300/40'

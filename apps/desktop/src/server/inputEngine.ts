@@ -8,6 +8,7 @@ import { DEFAULT_PROFILES } from '@universal-gamepad/controller-core';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Verified against macOS HIToolbox Events.h (kVK_*)
 export const MACOS_KEY_CODES: Record<string, number> = {
   // Arrow keys
   ArrowUp: 126,
@@ -32,13 +33,23 @@ export const MACOS_KEY_CODES: Record<string, number> = {
   Escape: 53,
   Tab: 48,
   Backspace: 51,
+  F1: 122,
+
+  // Digits
+  Digit1: 18,
+  Digit2: 19,
+  Digit3: 20,
+  Digit4: 21,
 
   // Alpha keys
   KeyC: 8,
   KeyE: 14,
   KeyQ: 12,
   KeyF: 3,
+  KeyG: 5,
+  KeyH: 4,
   KeyR: 15,
+  KeyT: 17,
   KeyZ: 6,
   KeyX: 7,
   KeyV: 9,
@@ -54,11 +65,14 @@ export class InputEngine {
   private activeKeys = new Set<string>();
   private lastState: ControllerState | null = null;
   private neutralWatchdogTimer: NodeJS.Timeout | null = null;
+  private readonly watchdogTimeoutMs = 650;
 
   // Native macOS Synthesizer child process
   private synthesizerProc: ChildProcess | null = null;
   private downKeyCodes = new Set<number>();
   private isMouseDown = false;
+  private isRightMouseDown = false;
+  private axTrusted: boolean | null = null;
 
   constructor(profile: ControllerProfile = DEFAULT_PROFILES.xbox) {
     this.activeProfile = profile;
@@ -82,7 +96,19 @@ export class InputEngine {
 
     try {
       this.synthesizerProc = spawn(binPath, [], {
-        stdio: ['pipe', 'ignore', 'ignore'],
+        stdio: ['pipe', 'pipe', 'ignore'],
+      });
+
+      this.synthesizerProc.stdout?.on('data', (chunk: Buffer) => {
+        const text = chunk.toString();
+        if (text.includes('AX_TRUSTED:1')) {
+          this.axTrusted = true;
+        } else if (text.includes('AX_TRUSTED:0')) {
+          this.axTrusted = false;
+          console.warn(
+            '⚠️  [InputEngine] Accessibility permission NOT granted to host app. Enable it in System Settings > Privacy & Security > Accessibility.'
+          );
+        }
       });
 
       this.synthesizerProc.on('exit', () => {
@@ -94,8 +120,19 @@ export class InputEngine {
     }
   }
 
+  public isAccessibilityGranted(): boolean {
+    return this.axTrusted !== false;
+  }
+
   public setProfile(profile: ControllerProfile): void {
     this.activeProfile = profile;
+  }
+
+  public setProfileByType(profileType: string): void {
+    const found = DEFAULT_PROFILES[profileType];
+    if (found) {
+      this.activeProfile = found;
+    }
   }
 
   public getProfile(): ControllerProfile {
@@ -103,64 +140,86 @@ export class InputEngine {
   }
 
   /**
-   * Processes an incoming controller state frame and emits live macOS key & mouse events
+   * Computes the conflict-free target key set for the current controller state & active profile,
+   * then emits exact KEYDOWN / KEYUP transitions to macOS WindowServer.
    */
   public processState(state: ControllerState): void {
     this.lastState = state;
     this.resetWatchdog();
 
-    // 1. STEERING / MOVEMENT X (Left Stick -> A/D, D-Pad -> ArrowLeft/Right)
-    const steerLeft = state.axes.leftX < -0.22;
-    const steerRight = state.axes.leftX > 0.22;
+    const desiredKeys = new Set<string>();
+    const b = state.buttons;
+    const ax = state.axes;
+    const tr = state.triggers;
 
-    this.syncKey('KeyA', steerLeft);
-    this.syncKey('KeyD', steerRight);
-    this.syncKey('ArrowLeft', state.buttons.dpadLeft);
-    this.syncKey('ArrowRight', state.buttons.dpadRight);
+    // 1. LEFT STICK (WASD Movement)
+    if (ax.leftX < -0.22) desiredKeys.add('KeyA');
+    if (ax.leftX > 0.22) desiredKeys.add('KeyD');
+    if (ax.leftY > 0.22) desiredKeys.add('KeyW');
+    if (ax.leftY < -0.22) desiredKeys.add('KeyS');
 
-    // 2. THROTTLE / GAS / MOVEMENT Y (Left Stick & Triggers)
-    const throttle = state.triggers.r2 > 0.12 || state.buttons.a || state.axes.leftY > 0.22;
-    const brake = state.triggers.l2 > 0.12 || state.buttons.b || state.axes.leftY < -0.22;
+    // 2. D-PAD (Arrow Keys)
+    if (b.dpadUp) desiredKeys.add('ArrowUp');
+    if (b.dpadDown) desiredKeys.add('ArrowDown');
+    if (b.dpadLeft) desiredKeys.add('ArrowLeft');
+    if (b.dpadRight) desiredKeys.add('ArrowRight');
 
-    this.syncKey('KeyW', throttle);
-    this.syncKey('KeyS', brake);
-    this.syncKey('ArrowUp', state.buttons.dpadUp);
-    this.syncKey('ArrowDown', state.buttons.dpadDown);
+    // 3. RIGHT STICK (360° Camera Look / IJKL, completely decoupled from Mouse Cursor)
+    if (ax.rightX < -0.25) desiredKeys.add('KeyJ');
+    if (ax.rightX > 0.25) desiredKeys.add('KeyL');
+    if (ax.rightY > 0.25) desiredKeys.add('KeyI');
+    if (ax.rightY < -0.25) desiredKeys.add('KeyK');
 
-    // 3. NITRO / BOOST / DRIFT -> Shift (Left)
-    const nitro = state.buttons.x || state.buttons.r1 || state.buttons.l1;
-    this.syncKey('ShiftLeft', nitro);
+    // 4. FACE, SHOULDER, TRIGGER, STICK-CLICK & CENTER BUTTONS (Profile-Aware, Zero Collision)
+    if (this.activeProfile.type === 'racing') {
+      if (tr.r2 > 0.12 || b.a) desiredKeys.add('KeyW');
+      if (tr.l2 > 0.12 || b.b) desiredKeys.add('KeyS');
+      if (b.x || b.l1 || b.r1) desiredKeys.add('ShiftLeft');
+      if (b.a && tr.r2 <= 0.12) desiredKeys.add('Space');
+      if (b.y) desiredKeys.add('KeyC');
+      if (b.l3) desiredKeys.add('KeyH');
+      if (b.r3) desiredKeys.add('KeyV');
+    } else if (this.activeProfile.type === 'arcade') {
+      if (b.a) desiredKeys.add('Digit1');
+      if (b.b) desiredKeys.add('Digit2');
+      if (b.x) desiredKeys.add('Digit3');
+      if (b.y) desiredKeys.add('Digit4');
+      if (b.l1) desiredKeys.add('KeyQ');
+      if (b.r1) desiredKeys.add('KeyR');
+      if (tr.l2 > 0.12) desiredKeys.add('ShiftLeft');
+      if (tr.r2 > 0.12) desiredKeys.add('KeyF');
+      if (b.l3) desiredKeys.add('KeyC');
+      if (b.r3) desiredKeys.add('KeyV');
+    } else {
+      // Standard Conflict-Free Mapping (Xbox, PlayStation, Nintendo, KBM, Generic)
+      if (b.a) desiredKeys.add('Space');
+      if (b.b) desiredKeys.add('KeyZ');
+      if (b.x) desiredKeys.add('KeyX');
+      if (b.y) desiredKeys.add('KeyE');
+      if (b.l1) desiredKeys.add('KeyQ');
+      if (b.r1) desiredKeys.add('KeyR');
+      if (tr.l2 > 0.12) desiredKeys.add('ShiftLeft');
+      if (tr.r2 > 0.12) desiredKeys.add('KeyF');
+      if (b.l3) desiredKeys.add('KeyC');
+      if (b.r3) desiredKeys.add('KeyV');
+    }
 
-    // 4. ACTION / JUMP / HANDBRAKE -> Space
-    const handbrake = state.buttons.a && state.triggers.r2 <= 0.12;
-    this.syncKey('Space', handbrake);
+    // Center Console Buttons
+    if (b.start) desiredKeys.add('Escape');
+    if (b.select) desiredKeys.add('Tab');
+    if (b.home) desiredKeys.add('Return');
 
-    // 5. SECONDARY ACTION -> Key C
-    this.syncKey('KeyC', state.buttons.y);
-
-    // 6. PAUSE / RESUME / MENU -> Escape & Return
-    this.syncKey('Escape', state.buttons.start);
-    this.syncKey('Return', state.buttons.start);
-
-    // 7. SELECT / BACK -> Tab
-    this.syncKey('Tab', state.buttons.select);
-
-    // 8. RIGHT STICK (CAMERA / LOOK / REAL CONTROLLER AXES)
-    // Works like a true gamepad analog stick (Arrow keys / IJKL when deflected).
-    // Mouse cursor is NEVER hijacked by Right Stick — mouse is 100% reserved for Touchpad!
-    const rsLeft = state.axes.rightX < -0.25;
-    const rsRight = state.axes.rightX > 0.25;
-    const rsUp = state.axes.rightY > 0.25;
-    const rsDown = state.axes.rightY < -0.25;
-
-    this.syncKey('KeyJ', rsLeft);
-    this.syncKey('KeyL', rsRight);
-    this.syncKey('KeyI', rsUp);
-    this.syncKey('KeyK', rsDown);
-
-    // 9. STICK CLICKS (L3 & R3) -> Real controller buttons
-    this.syncKey('KeyC', state.buttons.l3); // L3 = Crouch / Horn
-    this.syncKey('KeyV', state.buttons.r3); // R3 = Melee / Look-Back / Special Action
+    // Reconcile active keys in a single collision-free pass
+    for (const prevKey of Array.from(this.activeKeys)) {
+      if (!desiredKeys.has(prevKey)) {
+        this.syncKey(prevKey, false);
+      }
+    }
+    for (const nextKey of desiredKeys) {
+      if (!this.activeKeys.has(nextKey)) {
+        this.syncKey(nextKey, true);
+      }
+    }
   }
 
   private syncKey(keyName: string, isPressed: boolean): void {
@@ -202,10 +261,12 @@ export class InputEngine {
     if (!this.synthesizerProc?.stdin?.writable) return;
     const btnCode = button === 'right' ? 1 : 0;
     if (down) {
-      this.isMouseDown = true;
+      if (button === 'right') this.isRightMouseDown = true;
+      else this.isMouseDown = true;
       this.synthesizerProc.stdin.write(`MOUSEDOWN ${btnCode}\n`);
     } else {
-      this.isMouseDown = false;
+      if (button === 'right') this.isRightMouseDown = false;
+      else this.isMouseDown = false;
       this.synthesizerProc.stdin.write(`MOUSEUP ${btnCode}\n`);
     }
   }
@@ -227,7 +288,7 @@ export class InputEngine {
   }
 
   /**
-   * Resets watchdog timer. If no inputs arrive for 250ms, flush all pressed keys to avoid stuck buttons!
+   * Resets watchdog timer. If no inputs arrive for 650ms, flush all pressed keys to avoid stuck buttons!
    */
   private resetWatchdog(): void {
     if (this.neutralWatchdogTimer) {
@@ -235,7 +296,7 @@ export class InputEngine {
     }
     this.neutralWatchdogTimer = setTimeout(() => {
       this.flushToNeutral();
-    }, 250);
+    }, this.watchdogTimeoutMs);
   }
 
   public flushToNeutral(): void {
@@ -246,6 +307,10 @@ export class InputEngine {
       if (this.isMouseDown) {
         this.synthesizerProc.stdin.write('MOUSEUP 0\n');
         this.isMouseDown = false;
+      }
+      if (this.isRightMouseDown) {
+        this.synthesizerProc.stdin.write('MOUSEUP 1\n');
+        this.isRightMouseDown = false;
       }
     }
     this.downKeyCodes.clear();

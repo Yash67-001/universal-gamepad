@@ -11,6 +11,7 @@ export const DPad: React.FC<DPadProps> = ({ onDirectionChange, size = 155, isIOS
   const containerRef = useRef<HTMLDivElement>(null);
   const activePointerId = useRef<number | null>(null);
   const activeTouchId = useRef<number | null>(null);
+  const isActiveRef = useRef(false);
   const [activeDirs, setActiveDirs] = useState({ up: false, down: false, left: false, right: false });
 
   const updateDirectionsFromPoint = useCallback(
@@ -48,16 +49,24 @@ export const DPad: React.FC<DPadProps> = ({ onDirectionChange, size = 155, isIOS
   );
 
   const resetDPad = useCallback(() => {
+    const wasActive =
+      isActiveRef.current ||
+      activePointerId.current !== null ||
+      activeTouchId.current !== null;
     activePointerId.current = null;
     activeTouchId.current = null;
-    const none = { up: false, down: false, left: false, right: false };
-    setActiveDirs(none);
-    onDirectionChange(none);
+    isActiveRef.current = false;
+    if (wasActive) {
+      const none = { up: false, down: false, left: false, right: false };
+      setActiveDirs(none);
+      onDirectionChange(none);
+    }
   }, [onDirectionChange]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (activeTouchId.current !== null) return;
     activePointerId.current = e.pointerId;
+    isActiveRef.current = true;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {}
@@ -66,22 +75,23 @@ export const DPad: React.FC<DPadProps> = ({ onDirectionChange, size = 155, isIOS
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (activePointerId.current === e.pointerId) {
+    if (activePointerId.current !== null && activePointerId.current === e.pointerId) {
       updateDirectionsFromPoint(e.clientX, e.clientY);
     }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (activePointerId.current === e.pointerId || activePointerId.current === null) {
+    if (activePointerId.current !== null && activePointerId.current === e.pointerId) {
       resetDPad();
     }
   };
 
   // Touch Event Handlers for iOS Safari multi-touch
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.changedTouches.length === 0) return;
+    if (activeTouchId.current !== null || e.changedTouches.length === 0) return;
     const touch = e.changedTouches[0];
     activeTouchId.current = touch.identifier;
+    isActiveRef.current = true;
     triggerHaptic(15, 0.8, isIOS);
     updateDirectionsFromPoint(touch.clientX, touch.clientY);
   };
@@ -122,7 +132,7 @@ export const DPad: React.FC<DPadProps> = ({ onDirectionChange, size = 155, isIOS
 
   useEffect(() => {
     const handleGlobalPointerRelease = (e: PointerEvent) => {
-      if (activePointerId.current === e.pointerId || activePointerId.current === null) {
+      if (activePointerId.current !== null && activePointerId.current === e.pointerId) {
         resetDPad();
       }
     };
