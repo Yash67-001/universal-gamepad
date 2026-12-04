@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ControllerState } from '@universal-gamepad/shared-protocol';
 import { LayoutGrid, Eye } from 'lucide-react';
+import { KumikoCardFrame, SakuraIcon } from './SumiMotifs';
 
 interface GamepadVisualizerProps {
   state: ControllerState;
@@ -39,23 +40,23 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
   ];
 
   return (
-    <div className="bg-[#14171F] border border-white/10 rounded-2xl p-6 shadow-lg">
+    <KumikoCardFrame className="p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
-          <h2 className="font-semibold text-sm text-zinc-100">Live Input Monitor</h2>
-          <span className="text-[11px] font-mono text-zinc-400 bg-[#0E1117] px-2 py-0.5 rounded border border-white/10">
+          <h2 className="font-semibold text-sm text-[#E6E2DC]">Live Input Monitor</h2>
+          <span className="text-[11px] font-mono text-[#8E949C] sumi-recessed px-2 py-0.5 rounded-md">
             Real-time
           </span>
         </div>
 
-        <div className="flex items-center bg-[#0E1117] rounded-lg p-0.5 border border-white/10">
+        <div className="flex items-center sumi-recessed rounded-lg p-0.5">
           <button
             type="button"
             onClick={() => setViewMode('visual')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors ${
               viewMode === 'visual'
-                ? 'bg-sky-500 text-slate-950'
-                : 'text-zinc-400 hover:text-zinc-100'
+                ? 'bg-[rgba(154,168,182,0.18)] text-[#E6E2DC] border border-[#9AA8B6]/45'
+                : 'text-[#8E949C] hover:text-[#E6E2DC] border border-transparent'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
@@ -64,10 +65,10 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
           <button
             type="button"
             onClick={() => setViewMode('tester')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors ${
               viewMode === 'tester'
-                ? 'bg-sky-500 text-slate-950'
-                : 'text-zinc-400 hover:text-zinc-100'
+                ? 'bg-[rgba(154,168,182,0.18)] text-[#E6E2DC] border border-[#9AA8B6]/45'
+                : 'text-[#8E949C] hover:text-[#E6E2DC] border border-transparent'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
@@ -77,14 +78,14 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
       </div>
 
       {viewMode === 'visual' && (
-        <div className="relative w-full p-5 rounded-2xl bg-[#0E1117] border border-white/10 flex flex-col gap-5">
+        <div className="relative w-full p-5 rounded-2xl sumi-recessed flex flex-col gap-5">
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2.5">
               <div
-                className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-semibold transition-colors ${
+                className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-semibold tabular-lining transition-colors ${
                   triggers.l2 > 0.05
-                    ? 'bg-sky-400 text-slate-950 border-sky-300'
-                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                    ? 'bg-[rgba(212,165,165,0.22)] text-[#E6E2DC] border-[#D4A5A5]'
+                    : 'bg-[#1A1D21]/90 text-[#8E949C] border-[#3A3F45]'
                 }`}
               >
                 L2: {Math.round(triggers.l2 * 100)}%
@@ -92,8 +93,8 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
               <div
                 className={`px-4 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                   buttons.l1
-                    ? 'bg-sky-400 text-slate-950 border-sky-300'
-                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                    ? 'bg-[rgba(212,165,165,0.22)] text-[#E6E2DC] border-[#D4A5A5]'
+                    : 'bg-[#1A1D21]/90 text-[#8E949C] border-[#3A3F45]'
                 }`}
               >
                 L1
@@ -102,28 +103,28 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
 
             <div className="flex items-center gap-1.5 shrink-0">
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
                   buttons.select
-                    ? 'bg-sky-400 text-slate-950 border-sky-300'
-                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                    ? 'bg-[rgba(212,165,165,0.22)] text-[#E6E2DC] border-[#D4A5A5]'
+                    : 'bg-[#1A1D21]/90 text-[#8E949C] border-[#3A3F45]'
                 }`}
               >
                 SELECT
               </span>
               <span
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border ${
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border transition-colors ${
                   buttons.home
-                    ? 'bg-sky-400 text-slate-950 border-sky-300'
-                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                    ? 'bg-[rgba(212,165,165,0.24)] text-[#D4A5A5] border-[#D4A5A5]'
+                    : 'bg-[#1A1D21]/90 text-[#8E949C] border-[#3A3F45]'
                 }`}
               >
                 ❖
               </span>
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
                   buttons.start
-                    ? 'bg-sky-400 text-slate-950 border-sky-300'
-                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                    ? 'bg-[rgba(212,165,165,0.22)] text-[#E6E2DC] border-[#D4A5A5]'
+                    : 'bg-[#1A1D21]/90 text-[#8E949C] border-[#3A3F45]'
                 }`}
               >
                 START
@@ -134,17 +135,17 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
               <div
                 className={`px-4 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                   buttons.r1
-                    ? 'bg-sky-400 text-slate-950 border-sky-300'
-                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                    ? 'bg-[rgba(212,165,165,0.22)] text-[#E6E2DC] border-[#D4A5A5]'
+                    : 'bg-[#1A1D21]/90 text-[#8E949C] border-[#3A3F45]'
                 }`}
               >
                 R1
               </div>
               <div
-                className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-semibold transition-colors ${
+                className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-semibold tabular-lining transition-colors ${
                   triggers.r2 > 0.05
-                    ? 'bg-sky-400 text-slate-950 border-sky-300'
-                    : 'bg-[#14171F] text-zinc-400 border-white/10'
+                    ? 'bg-[rgba(212,165,165,0.22)] text-[#E6E2DC] border-[#D4A5A5]'
+                    : 'bg-[#1A1D21]/90 text-[#8E949C] border-[#3A3F45]'
                 }`}
               >
                 R2: {Math.round(triggers.r2 * 100)}%
@@ -156,136 +157,156 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
             <div className="flex items-center gap-4">
               <div className="relative w-24 h-24 flex items-center justify-center shrink-0">
                 <div
-                  className={`absolute top-0 w-7 h-7 rounded-t-md flex items-center justify-center text-xs font-bold border ${
+                  className={`absolute top-0 w-7 h-7 rounded-t-md flex items-center justify-center text-xs font-bold border transition-colors ${
                     buttons.dpadUp
-                      ? 'bg-sky-400 text-slate-950 border-sky-300'
-                      : 'bg-[#14171F] text-zinc-500 border-white/10'
+                      ? 'bg-[rgba(212,165,165,0.24)] text-[#E6E2DC] border-[#D4A5A5]'
+                      : 'bg-[#1A1D21] text-[#8E949C] border-[#3A3F45]'
                   }`}
                 >
                   ▲
                 </div>
                 <div
-                  className={`absolute bottom-0 w-7 h-7 rounded-b-md flex items-center justify-center text-xs font-bold border ${
+                  className={`absolute bottom-0 w-7 h-7 rounded-b-md flex items-center justify-center text-xs font-bold border transition-colors ${
                     buttons.dpadDown
-                      ? 'bg-sky-400 text-slate-950 border-sky-300'
-                      : 'bg-[#14171F] text-zinc-500 border-white/10'
+                      ? 'bg-[rgba(212,165,165,0.24)] text-[#E6E2DC] border-[#D4A5A5]'
+                      : 'bg-[#1A1D21] text-[#8E949C] border-[#3A3F45]'
                   }`}
                 >
                   ▼
                 </div>
                 <div
-                  className={`absolute left-0 w-7 h-7 rounded-l-md flex items-center justify-center text-xs font-bold border ${
+                  className={`absolute left-0 w-7 h-7 rounded-l-md flex items-center justify-center text-xs font-bold border transition-colors ${
                     buttons.dpadLeft
-                      ? 'bg-sky-400 text-slate-950 border-sky-300'
-                      : 'bg-[#14171F] text-zinc-500 border-white/10'
+                      ? 'bg-[rgba(212,165,165,0.24)] text-[#E6E2DC] border-[#D4A5A5]'
+                      : 'bg-[#1A1D21] text-[#8E949C] border-[#3A3F45]'
                   }`}
                 >
                   ◀
                 </div>
                 <div
-                  className={`absolute right-0 w-7 h-7 rounded-r-md flex items-center justify-center text-xs font-bold border ${
+                  className={`absolute right-0 w-7 h-7 rounded-r-md flex items-center justify-center text-xs font-bold border transition-colors ${
                     buttons.dpadRight
-                      ? 'bg-sky-400 text-slate-950 border-sky-300'
-                      : 'bg-[#14171F] text-zinc-500 border-white/10'
+                      ? 'bg-[rgba(212,165,165,0.24)] text-[#E6E2DC] border-[#D4A5A5]'
+                      : 'bg-[#1A1D21] text-[#8E949C] border-[#3A3F45]'
                   }`}
                 >
                   ▶
                 </div>
-                <div className="w-6 h-6 rounded-full bg-[#14171F] border border-white/10" />
+                <div className="w-6 h-6 rounded-full bg-[#1A1D21] border border-[#3A3F45]" />
               </div>
 
-              <div className="flex flex-col items-center shrink-0">
-                <div className="relative w-20 h-20 rounded-full bg-[#14171F] border border-white/10 flex items-center justify-center">
-                  <div className="absolute w-full h-[1px] bg-white/5" />
-                  <div className="absolute h-full w-[1px] bg-white/5" />
+              <div className="relative flex flex-col items-center shrink-0">
+                {(buttons.l3 || Math.hypot(axes.leftX, axes.leftY) > 0.08) && (
+                  <span className="absolute -top-4 font-serif italic text-[11px] text-[#D4A5A5] select-none pointer-events-none">
+                    {buttons.l3 ? 'click!' : 'tap'}
+                  </span>
+                )}
+                <div className="relative w-20 h-20 rounded-full bg-[#1A1D21] border border-[#3A3F45] flex items-center justify-center">
+                  {/* Concentric radar & katana-hilt crosshairs */}
+                  <div className="absolute w-12 h-12 rounded-full border border-[#3A3F45]/60 pointer-events-none" />
+                  <div className="absolute w-full h-[1px] bg-[#9AA8B6]/20" />
+                  <div className="absolute h-full w-[1px] bg-[#9AA8B6]/20" />
+                  <div className="absolute w-2.5 h-2.5 rotate-45 border border-[#9AA8B6]/30 pointer-events-none" />
                   <div
                     style={{
                       transform: `translate(${axes.leftX * 24}px, ${-axes.leftY * 24}px)`,
                     }}
-                    className={`w-8 h-8 rounded-full border flex items-center justify-center text-[10px] font-bold transition-transform ${
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center text-[10px] font-semibold transition-transform ${
                       buttons.l3
-                        ? 'bg-sky-400 text-slate-950 border-sky-300'
+                        ? 'bg-[rgba(212,165,165,0.28)] text-[#E6E2DC] border-[#D4A5A5]'
                         : Math.hypot(axes.leftX, axes.leftY) > 0.05
-                        ? 'bg-sky-500 text-slate-950 border-sky-300'
-                        : 'bg-zinc-800 text-zinc-300 border-white/15'
+                        ? 'bg-[rgba(154,168,182,0.28)] text-[#E6E2DC] border-[#9AA8B6]'
+                        : 'bg-[#252A30] text-[#E6E2DC] border-[#3A3F45]'
                     }`}
                   >
                     LS
                   </div>
                 </div>
-                <span className="text-[10px] font-mono text-zinc-400 mt-1">
+                <span className="text-[10px] font-mono tabular-lining text-[#8E949C] mt-1">
                   {axes.leftX.toFixed(2)}, {axes.leftY.toFixed(2)}
                 </span>
               </div>
             </div>
 
             {buttons.turbo && (
-              <span className="px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-semibold shrink-0">
+              <span className="px-2.5 py-0.5 rounded bg-[rgba(212,180,131,0.16)] text-[#D4B483] border border-[#D4B483]/40 text-[10px] font-semibold shrink-0">
                 TURBO ON
               </span>
             )}
 
             <div className="flex items-center gap-4">
-              <div className="flex flex-col items-center shrink-0">
-                <div className="relative w-20 h-20 rounded-full bg-[#14171F] border border-white/10 flex items-center justify-center">
-                  <div className="absolute w-full h-[1px] bg-white/5" />
-                  <div className="absolute h-full w-[1px] bg-white/5" />
+              <div className="relative flex flex-col items-center shrink-0">
+                {(buttons.r3 || Math.hypot(axes.rightX, axes.rightY) > 0.08) && (
+                  <span className="absolute -top-4 font-serif italic text-[11px] text-[#D4A5A5] select-none pointer-events-none">
+                    {buttons.r3 ? 'click!' : 'tap'}
+                  </span>
+                )}
+                <div className="relative w-20 h-20 rounded-full bg-[#1A1D21] border border-[#3A3F45] flex items-center justify-center">
+                  {/* Concentric radar & katana-hilt crosshairs */}
+                  <div className="absolute w-12 h-12 rounded-full border border-[#3A3F45]/60 pointer-events-none" />
+                  <div className="absolute w-full h-[1px] bg-[#9AA8B6]/20" />
+                  <div className="absolute h-full w-[1px] bg-[#9AA8B6]/20" />
+                  <div className="absolute w-2.5 h-2.5 rotate-45 border border-[#9AA8B6]/30 pointer-events-none" />
                   <div
                     style={{
                       transform: `translate(${axes.rightX * 24}px, ${-axes.rightY * 24}px)`,
                     }}
-                    className={`w-8 h-8 rounded-full border flex items-center justify-center text-[10px] font-bold transition-transform ${
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center text-[10px] font-semibold transition-transform ${
                       buttons.r3
-                        ? 'bg-sky-400 text-slate-950 border-sky-300'
+                        ? 'bg-[rgba(212,165,165,0.28)] text-[#E6E2DC] border-[#D4A5A5]'
                         : Math.hypot(axes.rightX, axes.rightY) > 0.05
-                        ? 'bg-sky-500 text-slate-950 border-sky-300'
-                        : 'bg-zinc-800 text-zinc-300 border-white/15'
+                        ? 'bg-[rgba(154,168,182,0.28)] text-[#E6E2DC] border-[#9AA8B6]'
+                        : 'bg-[#252A30] text-[#E6E2DC] border-[#3A3F45]'
                     }`}
                   >
                     RS
                   </div>
                 </div>
-                <span className="text-[10px] font-mono text-zinc-400 mt-1">
+                <span className="text-[10px] font-mono tabular-lining text-[#8E949C] mt-1">
                   {axes.rightX.toFixed(2)}, {axes.rightY.toFixed(2)}
                 </span>
               </div>
 
               <div className="relative w-24 h-24 flex items-center justify-center shrink-0">
                 <div
-                  className={`absolute top-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border ${
+                  className={`absolute top-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold border transition-all ${
                     buttons.y
-                      ? 'bg-amber-400 text-slate-950 border-amber-200 scale-105'
-                      : 'bg-[#14171F] text-amber-400 border-white/10'
+                      ? 'bg-[rgba(212,165,165,0.28)] text-[#E6E2DC] border-[#D4A5A5] scale-105'
+                      : 'bg-[#1A1D21] text-[#D4B483] border-[#3A3F45]'
                   }`}
                 >
                   Y
+                  {buttons.y && <SakuraIcon className="w-2.5 h-2.5 text-[#D4A5A5] absolute -top-1 -right-1" />}
                 </div>
                 <div
-                  className={`absolute bottom-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border ${
+                  className={`absolute bottom-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold border transition-all ${
                     buttons.a
-                      ? 'bg-emerald-400 text-slate-950 border-emerald-200 scale-105'
-                      : 'bg-[#14171F] text-emerald-400 border-white/10'
+                      ? 'bg-[rgba(212,165,165,0.28)] text-[#E6E2DC] border-[#D4A5A5] scale-105'
+                      : 'bg-[#1A1D21] text-[#8DB596] border-[#3A3F45]'
                   }`}
                 >
                   A
+                  {buttons.a && <SakuraIcon className="w-2.5 h-2.5 text-[#D4A5A5] absolute -top-1 -right-1" />}
                 </div>
                 <div
-                  className={`absolute left-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border ${
+                  className={`absolute left-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold border transition-all ${
                     buttons.x
-                      ? 'bg-sky-400 text-slate-950 border-sky-200 scale-105'
-                      : 'bg-[#14171F] text-sky-400 border-white/10'
+                      ? 'bg-[rgba(212,165,165,0.28)] text-[#E6E2DC] border-[#D4A5A5] scale-105'
+                      : 'bg-[#1A1D21] text-[#9AA8B6] border-[#3A3F45]'
                   }`}
                 >
                   X
+                  {buttons.x && <SakuraIcon className="w-2.5 h-2.5 text-[#D4A5A5] absolute -top-1 -right-1" />}
                 </div>
                 <div
-                  className={`absolute right-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border ${
+                  className={`absolute right-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold border transition-all ${
                     buttons.b
-                      ? 'bg-rose-400 text-slate-950 border-rose-200 scale-105'
-                      : 'bg-[#14171F] text-rose-400 border-white/10'
+                      ? 'bg-[rgba(212,165,165,0.28)] text-[#E6E2DC] border-[#D4A5A5] scale-105'
+                      : 'bg-[#1A1D21] text-[#D4A5A5] border-[#3A3F45]'
                   }`}
                 >
                   B
+                  {buttons.b && <SakuraIcon className="w-2.5 h-2.5 text-[#D4A5A5] absolute -top-1 -right-1" />}
                 </div>
               </div>
             </div>
@@ -294,29 +315,32 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
       )}
 
       {viewMode === 'tester' && (
-        <div className="p-5 rounded-2xl bg-[#0E1117] border border-white/10 text-xs font-mono space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-white/10">
-            <div className="text-zinc-300">Xbox 360 Standard Mapping</div>
-            <div className="text-emerald-400">Live</div>
+        <div className="p-5 rounded-2xl sumi-recessed text-xs font-mono space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#3A3F45]">
+            <div className="text-[#E6E2DC]">Xbox 360 Standard Mapping</div>
+            <div className="text-[#D4A5A5] flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D4A5A5]" />
+              <span>Live</span>
+            </div>
           </div>
 
           <div>
-            <div className="text-zinc-400 font-semibold mb-2">Axes</div>
+            <div className="text-[#8E949C] font-semibold mb-2">Axes</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {w3cAxes.map((a, i) => (
-                <div key={i} className="flex items-center justify-between bg-[#14171F] px-3 py-1.5 rounded border border-white/10">
-                  <span className="text-zinc-300">{a.label}</span>
+                <div key={i} className="flex items-center justify-between bg-[#1A1D21] px-3 py-1.5 rounded border border-[#3A3F45]">
+                  <span className="text-[#E6E2DC]">{a.label}</span>
                   <div className="flex items-center gap-2">
-                    <div className="w-24 h-2 bg-[#0B0D11] rounded-full overflow-hidden relative border border-white/10">
+                    <div className="w-24 h-2 bg-[#121417] rounded-full overflow-hidden relative border border-[#3A3F45]">
                       <div
                         style={{
                           left: `${((a.val + 1) / 2) * 100}%`,
                           transform: 'translateX(-50%)',
                         }}
-                        className="absolute top-0 bottom-0 w-2 bg-sky-400"
+                        className="absolute top-0 bottom-0 w-2 bg-[#9AA8B6]"
                       />
                     </div>
-                    <span className="text-zinc-100 w-14 text-right">
+                    <span className="text-[#E6E2DC] tabular-lining w-14 text-right">
                       {a.val >= 0 ? '+' : ''}{a.val.toFixed(3)}
                     </span>
                   </div>
@@ -326,25 +350,25 @@ export const GamepadVisualizer: React.FC<GamepadVisualizerProps> = ({ state }) =
           </div>
 
           <div>
-            <div className="text-zinc-400 font-semibold mb-2">Buttons</div>
+            <div className="text-[#8E949C] font-semibold mb-2">Buttons</div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
               {w3cButtons.map((b, i) => (
                 <div
                   key={i}
                   className={`flex items-center justify-between px-2.5 py-1.5 rounded border transition-colors ${
                     b.val > 0.05
-                      ? 'bg-sky-400 text-slate-950 border-sky-300 font-semibold'
-                      : 'bg-[#14171F] text-zinc-400 border-white/10'
+                      ? 'bg-[rgba(212,165,165,0.22)] text-[#E6E2DC] border-[#D4A5A5] font-semibold'
+                      : 'bg-[#1A1D21] text-[#8E949C] border-[#3A3F45]'
                   }`}
                 >
                   <span>{b.num}: {b.name}</span>
-                  <span className="text-[11px]">{b.val.toFixed(2)}</span>
+                  <span className="text-[11px] tabular-lining">{b.val.toFixed(2)}</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
       )}
-    </div>
+    </KumikoCardFrame>
   );
 };

@@ -4,7 +4,25 @@
 
 @layer base {
   body {
-    @apply bg-[#0B0D11] text-zinc-100;
+    @apply bg-[#121417] text-[#E6E2DC];
     -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer utilities {
+  .sumi-card {
+    background-color: rgba(26, 29, 33, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid #3A3F45;
+  }
+
+  .sumi-recessed {
+    background-color: rgba(18, 20, 23, 0.78);
+    border: 1px solid #3A3F45;
+  }
+
+  .tabular-lining {
+    font-variant-numeric: lining-nums tabular-nums;
   }
 }

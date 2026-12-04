@@ -429,8 +429,8 @@ export class HostService {
       width: 280,
       margin: 1,
       color: {
-        dark: '#E4E4E7',
-        light: '#0E1117',
+        dark: '#E6E2DC',
+        light: '#14171A',
       },
     });
   }

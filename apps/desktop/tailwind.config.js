@@ -8,21 +8,24 @@ export default {
     extend: {
       colors: {
         gamepad: {
-          bg: '#0B0D11',
-          surface: '#14171F',
-          card: '#191D28',
-          border: '#242936',
-          accent: '#38BDF8',
-          accentGlow: 'rgba(56, 189, 248, 0.25)',
-          purple: '#6366F1',
-          danger: '#F43F5E',
-          success: '#22C55E',
-          warning: '#F59E0B',
+          bg: '#121417',
+          surface: '#1A1D21',
+          card: '#1E2227',
+          border: '#3A3F45',
+          accent: '#9AA8B6',
+          accentGlow: 'rgba(154, 168, 182, 0.14)',
+          sakura: '#D4A5A5',
+          text: '#E6E2DC',
+          muted: '#8E949C',
+          danger: '#E07A82',
+          success: '#8DB596',
+          warning: '#D4B483',
         }
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+        serif: ['"Cormorant Garamond"', '"Palatino Linotype"', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       }
     },
   },

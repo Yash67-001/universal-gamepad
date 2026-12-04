@@ -1,6 +1,7 @@
 import React from 'react';
 import { ControllerProfileType } from '@universal-gamepad/shared-protocol';
-import { Settings2 } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
+import { KumikoCardFrame, KabutoIcon } from './SumiMotifs';
 
 interface ProfileSelectorProps {
   currentProfile: ControllerProfileType;
@@ -45,31 +46,37 @@ export const ProfileSelector: React.FC<ProfileSelectorProps> = ({
   ];
 
   return (
-    <div className="bg-[#14171F] border border-white/10 rounded-2xl p-6 shadow-lg">
+    <KumikoCardFrame className="p-6">
       <div className="flex items-center gap-2 mb-4">
-        <Settings2 className="w-4 h-4 text-sky-400" />
-        <h2 className="font-semibold text-sm text-zinc-100">Controller Profile</h2>
+        <SlidersHorizontal className="w-4 h-4 text-[#9AA8B6]" />
+        <h2 className="font-semibold text-sm text-[#E6E2DC]">Controller Profile</h2>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        {profiles.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onSelectProfile(p.id)}
-            className={`p-3.5 rounded-xl border text-left transition-colors ${
-              currentProfile === p.id
-                ? 'border-sky-400/60 bg-sky-500/10'
-                : 'border-white/10 bg-[#0E1117] hover:border-white/20 text-zinc-400'
-            }`}
-          >
-            <div className={`font-semibold text-xs ${currentProfile === p.id ? 'text-sky-300' : 'text-zinc-200'}`}>
-              {p.label}
-            </div>
-            <div className="text-[11px] text-zinc-400 mt-1 leading-snug">{p.desc}</div>
-          </button>
-        ))}
+        {profiles.map((p) => {
+          const isSelected = currentProfile === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => onSelectProfile(p.id)}
+              className={`relative p-3.5 rounded-xl border text-left transition-colors ${
+                isSelected
+                  ? 'border-[#9AA8B6] bg-[rgba(154,168,182,0.14)]'
+                  : 'border-[#3A3F45] bg-[rgba(18,20,23,0.72)] hover:border-[#9AA8B6]/50'
+              }`}
+            >
+              <div className={`font-semibold text-xs ${isSelected ? 'text-[#E6E2DC]' : 'text-[#E6E2DC]/90'}`}>
+                {p.label}
+              </div>
+              <div className="text-[11px] text-[#8E949C] mt-1 pr-5 leading-snug">{p.desc}</div>
+              {isSelected && (
+                <KabutoIcon className="w-3.5 h-3.5 text-[#9AA8B6]/80 absolute bottom-2.5 right-2.5" />
+              )}
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </KumikoCardFrame>
   );
 };

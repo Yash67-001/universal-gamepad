@@ -14,6 +14,7 @@ import { ConnectedDeviceCard } from './components/ConnectedDeviceCard';
 import { GamepadVisualizer } from './components/GamepadVisualizer';
 import { ProfileSelector } from './components/ProfileSelector';
 import { DriverCard } from './components/DriverCard';
+import { SumiBackdrop } from './components/SumiMotifs';
 
 export const App: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<DesktopDashboardState | null>(null);
@@ -219,53 +220,56 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0D11] text-zinc-100 flex flex-col font-sans">
-      <Header
-        status={dashboardData?.status || 'waiting'}
-        driverReport={dashboardData?.driverReport}
-      />
+    <div className="relative min-h-screen bg-[#121417] text-[#E6E2DC] flex flex-col font-sans overflow-x-hidden">
+      <SumiBackdrop />
+      <div className="relative z-10 flex-1 flex flex-col">
+        <Header
+          status={dashboardData?.status || 'waiting'}
+          driverReport={dashboardData?.driverReport}
+        />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column (5 cols): Pairing Panel + Connected Device Info */}
-        <div className="lg:col-span-5 flex flex-col gap-6">
-          <PairingCard
-            status={dashboardData?.status || 'waiting'}
-            qrCodeDataUrl={dashboardData?.qrCodeDataUrl || ''}
-            pairingUrl={dashboardData?.pairingUrl || ''}
-            httpsPairingUrl={dashboardData?.httpsPairingUrl}
-            pin={dashboardData?.session.pin || ''}
-            interfaces={dashboardData?.interfaces || []}
-            selectedInterface={dashboardData?.selectedInterface || '127.0.0.1'}
-            transports={dashboardData?.transports}
-            connectedDevice={dashboardData?.connectedDevice}
-            metrics={liveMetrics}
-            latestGamepadState={liveGamepadState}
-            onSelectInterface={handleSelectInterface}
-            onRegenerateToken={handleRegenerateToken}
-            onRefreshTransports={handleRefreshTransports}
-            onSetupUsb={handleSetupUsb}
-            onDisconnect={handleDisconnectDevice}
-          />
+        <main className="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column (5 cols): Pairing Panel + Connected Device Info */}
+          <div className="lg:col-span-5 flex flex-col gap-6">
+            <PairingCard
+              status={dashboardData?.status || 'waiting'}
+              qrCodeDataUrl={dashboardData?.qrCodeDataUrl || ''}
+              pairingUrl={dashboardData?.pairingUrl || ''}
+              httpsPairingUrl={dashboardData?.httpsPairingUrl}
+              pin={dashboardData?.session.pin || ''}
+              interfaces={dashboardData?.interfaces || []}
+              selectedInterface={dashboardData?.selectedInterface || '127.0.0.1'}
+              transports={dashboardData?.transports}
+              connectedDevice={dashboardData?.connectedDevice}
+              metrics={liveMetrics}
+              latestGamepadState={liveGamepadState}
+              onSelectInterface={handleSelectInterface}
+              onRegenerateToken={handleRegenerateToken}
+              onRefreshTransports={handleRefreshTransports}
+              onSetupUsb={handleSetupUsb}
+              onDisconnect={handleDisconnectDevice}
+            />
 
-          <ConnectedDeviceCard
-            device={dashboardData?.connectedDevice}
-            metrics={liveMetrics}
-            onDisconnect={handleDisconnectDevice}
-          />
-        </div>
+            <ConnectedDeviceCard
+              device={dashboardData?.connectedDevice}
+              metrics={liveMetrics}
+              onDisconnect={handleDisconnectDevice}
+            />
+          </div>
 
-        {/* Right Column (7 cols): Input Tester + Profile Selector + Driver Info */}
-        <div className="lg:col-span-7 flex flex-col gap-6">
-          <GamepadVisualizer state={liveGamepadState} />
+          {/* Right Column (7 cols): Input Tester + Profile Selector + Driver Info */}
+          <div className="lg:col-span-7 flex flex-col gap-6">
+            <GamepadVisualizer state={liveGamepadState} />
 
-          <ProfileSelector
-            currentProfile={selectedProfile}
-            onSelectProfile={handleSelectProfile}
-          />
+            <ProfileSelector
+              currentProfile={selectedProfile}
+              onSelectProfile={handleSelectProfile}
+            />
 
-          <DriverCard report={dashboardData?.driverReport} />
-        </div>
-      </main>
+            <DriverCard report={dashboardData?.driverReport} />
+          </div>
+        </main>
+      </div>
     </div>
   );
 };
