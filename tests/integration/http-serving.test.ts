@@ -40,7 +40,7 @@ async function testHttpServing() {
     }
     console.log(`PASS: Token regeneration endpoint succeeded. New PIN: ${regenJson.session.pin}`);
 
-    // 5. Verify optional HTTPS server (Port 8995) for iOS Safari Motion/Gyro Sensors
+    // 5. Verify optional HTTPS server (Port 8995) and REST fallback + Motion telemetry pipeline
     const httpsHost = new HostService(8996, 8995);
     await httpsHost.start();
     try {
@@ -49,6 +49,51 @@ async function testHttpServing() {
         throw new Error('HTTPS motion URL was not initialized on HostService');
       }
       console.log(`PASS: HTTPS/WSS Motion Server initialized cleanly at ${httpsStatus.httpsPairingUrl}`);
+
+      // Test REST fallback pairing + motion telemetry + Air Mouse delta + Tilt steer state
+      const pairRes = await fetch('http://127.0.0.1:8996/api/http-pair', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'handshake_request',
+          protocolVersion: 1,
+          sessionId: httpsStatus.session.sessionId,
+          pin: httpsStatus.session.pin,
+          clientTime: Date.now(),
+        }),
+      });
+      if (!pairRes.ok) throw new Error('HTTP/HTTPS REST fallback pairing failed');
+
+      const motionRes = await fetch('http://127.0.0.1:8996/api/http-input', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mouseMove: { dx: 12.5, dy: -6.2 },
+          motionTelemetry: {
+            enabled: true,
+            mode: 'steering',
+            sensorReceiving: true,
+            rollDeg: -22,
+            pitchDeg: 7,
+            yawDeg: 4,
+            steerValue: -0.55,
+          },
+          rttMs: 1.8,
+        }),
+      });
+      if (!motionRes.ok) throw new Error('HTTP/HTTPS REST motion input update failed');
+
+      const live = httpsHost.getDashboardState();
+      if (
+        !live.latestMotionTelemetry?.enabled ||
+        live.latestMotionTelemetry.rollDeg !== -22 ||
+        Math.abs(live.metrics.rttMs - 1.8) > 0.1
+      ) {
+        throw new Error(`Motion telemetry mismatch: ${JSON.stringify(live.latestMotionTelemetry)}`);
+      }
+      console.log('PASS: HTTPS/REST fallback & live Motion Telemetry pipeline verified cleanly');
+
+      await fetch('http://127.0.0.1:8996/api/http-disconnect', { method: 'POST' });
     } finally {
       await httpsHost.stop();
     }

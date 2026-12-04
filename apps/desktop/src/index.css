@@ -11,7 +11,7 @@
 
 @layer utilities {
   .sumi-card {
-    background-color: rgba(26, 29, 33, 0.86);
+    background-color: rgba(26, 29, 33, 0.80);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid #3A3F45;

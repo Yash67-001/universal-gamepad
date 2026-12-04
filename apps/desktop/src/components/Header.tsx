@@ -16,7 +16,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ status, driverReport }) => {
   return (
-    <header className="w-full border-b border-[#3A3F45] bg-[#1A1D21]/80 backdrop-blur-md px-6 py-3.5 flex items-center justify-between">
+    <header className="w-full border-b border-[#3A3F45]/80 bg-[#1A1D21]/65 backdrop-blur-md px-6 py-3.5 flex items-center justify-between">
       <div className="flex items-center gap-3.5">
         <div className="w-10 h-10 rounded-xl bg-[rgba(154,168,182,0.12)] border border-[#3A3F45] flex items-center justify-center text-[#9AA8B6]">
           <Gamepad2 className="w-5 h-5" />

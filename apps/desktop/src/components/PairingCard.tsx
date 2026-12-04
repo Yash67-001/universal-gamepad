@@ -325,12 +325,12 @@ export const PairingCard: React.FC<PairingCardProps> = ({
 
         {activeTab === 'wifi' && (
           <div>
-            <div className="flex flex-col items-center justify-center p-4 bg-[#14171A] border border-[#D4A5A5]/25 ring-1 ring-inset ring-[#D4A5A5]/15 rounded-2xl">
+            <div className="flex flex-col items-center justify-center p-4 bg-[#14171A] border border-[#D4A5A5]/35 shadow-[inset_0_0_24px_rgba(212,165,165,0.08)] rounded-2xl">
               {qrCodeDataUrl ? (
                 <img
                   src={qrCodeDataUrl}
                   alt="Scan to Pair Controller"
-                  className="w-52 h-52 rounded-xl border border-[#3A3F45]"
+                  className="w-52 h-52 rounded-xl border border-[#D4A5A5]/35 shadow-[0_0_20px_rgba(212,165,165,0.14)]"
                 />
               ) : (
                 <div className="w-52 h-52 flex items-center justify-center text-[#8E949C] text-xs">

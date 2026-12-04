@@ -123,6 +123,7 @@ export const App: React.FC = () => {
     sendMouseClick,
     sendMouseScroll,
     sendProfileChange,
+    sendMotionTelemetry,
     connectWithPin,
     disconnect,
   } = useGamepadSocket();
@@ -442,6 +443,30 @@ export const App: React.FC = () => {
     onMotionAxes: handleMotionAxes,
     onMouseMove: sendMouseMove,
   });
+
+  // Stream live motion telemetry to the desktop companion monitor
+  useEffect(() => {
+    if (status !== 'connected') return;
+    sendMotionTelemetry({
+      enabled: motionConfig.enabled,
+      mode: motionConfig.mode,
+      sensorReceiving: motionTelemetry.sensorReceiving,
+      rollDeg: motionTelemetry.rollDeg,
+      pitchDeg: motionTelemetry.pitchDeg,
+      yawDeg: motionTelemetry.yawDeg,
+      steerValue: motionTelemetry.steerValue,
+    });
+  }, [
+    status,
+    motionConfig.enabled,
+    motionConfig.mode,
+    motionTelemetry.sensorReceiving,
+    motionTelemetry.rollDeg,
+    motionTelemetry.pitchDeg,
+    motionTelemetry.yawDeg,
+    motionTelemetry.steerValue,
+    sendMotionTelemetry,
+  ]);
 
   const handleToggleMotion = useCallback(async () => {
     if (motionConfig.enabled) {

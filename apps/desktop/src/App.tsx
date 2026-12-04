@@ -6,6 +6,8 @@ import {
   ControllerProfileType,
   INITIAL_CONTROLLER_STATE,
   ControllerState,
+  MotionTelemetryState,
+  INITIAL_MOTION_TELEMETRY_STATE,
 } from '@universal-gamepad/shared-protocol';
 
 import { Header } from './components/Header';
@@ -20,6 +22,9 @@ export const App: React.FC = () => {
   const [dashboardData, setDashboardData] = useState<DesktopDashboardState | null>(null);
   const [liveGamepadState, setLiveGamepadState] = useState<ControllerState>(() =>
     JSON.parse(JSON.stringify(INITIAL_CONTROLLER_STATE))
+  );
+  const [liveMotionTelemetry, setLiveMotionTelemetry] = useState<MotionTelemetryState>(
+    () => ({ ...INITIAL_MOTION_TELEMETRY_STATE })
   );
   const [liveMetrics, setLiveMetrics] = useState({ rttMs: 0, packetCount: 0, lastSequence: 0 });
   const [selectedProfile, setSelectedProfile] = useState<ControllerProfileType>('xbox');
@@ -88,6 +93,9 @@ export const App: React.FC = () => {
               if (msg.data.latestGamepadState) {
                 setLiveGamepadState(msg.data.latestGamepadState);
               }
+              if (msg.data.latestMotionTelemetry) {
+                setLiveMotionTelemetry(msg.data.latestMotionTelemetry);
+              }
               if (msg.data.metrics) {
                 setLiveMetrics(msg.data.metrics);
               }
@@ -96,6 +104,9 @@ export const App: React.FC = () => {
               }
             } else if (msg.type === 'gamepad_state') {
               setLiveGamepadState(msg.state);
+              if (msg.motionTelemetry) {
+                setLiveMotionTelemetry(msg.motionTelemetry);
+              }
               if (msg.metrics) {
                 setLiveMetrics(msg.metrics);
               }
@@ -122,6 +133,7 @@ export const App: React.FC = () => {
       .then((data: DesktopDashboardState) => {
         setDashboardData(data);
         if (data.latestGamepadState) setLiveGamepadState(data.latestGamepadState);
+        if (data.latestMotionTelemetry) setLiveMotionTelemetry(data.latestMotionTelemetry);
         if (data.metrics) setLiveMetrics(data.metrics);
         if (data.activeProfile) setSelectedProfile(data.activeProfile as ControllerProfileType);
       })
@@ -259,7 +271,7 @@ export const App: React.FC = () => {
 
           {/* Right Column (7 cols): Input Tester + Profile Selector + Driver Info */}
           <div className="lg:col-span-7 flex flex-col gap-6">
-            <GamepadVisualizer state={liveGamepadState} />
+            <GamepadVisualizer state={liveGamepadState} motion={liveMotionTelemetry} />
 
             <ProfileSelector
               currentProfile={selectedProfile}

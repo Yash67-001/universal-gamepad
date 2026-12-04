@@ -19,6 +19,8 @@ import {
   ConnectionStatus,
   ControllerState,
   INITIAL_CONTROLLER_STATE,
+  MotionTelemetryState,
+  INITIAL_MOTION_TELEMETRY_STATE,
 } from '@universal-gamepad/shared-protocol';
 import { getAvailableNetworkInterfaces, NetworkInterfaceInfo } from './network';
 import { SessionManager, PairingSession } from './session';
@@ -53,6 +55,7 @@ export interface DesktopDashboardState {
   };
   activeProfile: string;
   latestGamepadState: ControllerState;
+  latestMotionTelemetry?: MotionTelemetryState;
 }
 
 export class HostService {
@@ -89,6 +92,7 @@ export class HostService {
   private lastRtt = 0;
   private lastSeq = 0;
   private latestState: ControllerState = JSON.parse(JSON.stringify(INITIAL_CONTROLLER_STATE));
+  private latestMotionTelemetry: MotionTelemetryState = { ...INITIAL_MOTION_TELEMETRY_STATE };
 
   constructor(port = 8080, httpsPort?: number) {
     this.port = port;
@@ -170,6 +174,82 @@ export class HostService {
         this.connectedPhoneWs.close();
         this.connectedPhoneWs = null;
       }
+      this.handlePhoneDisconnect();
+      res.json({ success: true });
+    });
+
+    // HTTPS/HTTP REST Transport Fallback (used when mobile Safari blocks self-signed wss:// on LAN)
+    this.app.post('/api/http-pair', (req, res) => {
+      const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+      const body = (req.body || {}) as HandshakeRequestPayload;
+      const validation = this.sessionManager.validatePairing(body.token, body.pin, clientIp);
+      if (!validation.valid) {
+        return res.status(401).json({ success: false, error: validation.reason || 'Invalid token or PIN' });
+      }
+      this.connectedPhoneWs = null;
+      this.currentStatus = 'connected';
+      const caps = body.deviceCapabilities || (body as any).deviceInfo || {};
+      this.connectedDeviceMeta = {
+        browser: caps.browser || 'Mobile Safari',
+        os: (caps.os || 'iOS Device').toUpperCase(),
+        ip: clientIp,
+        connectedAt: Date.now(),
+      };
+      this.broadcastDashboardState();
+      return res.json({
+        success: true,
+        assignedSlot: 1,
+        profile: this.inputEngine.getProfile().type,
+        serverTime: Date.now(),
+      });
+    });
+
+    this.app.post('/api/http-input', (req, res) => {
+      if (this.currentStatus !== 'connected') {
+        return res.status(409).json({ success: false, error: 'Not paired' });
+      }
+      const { state, mouseMove, mouseClick, mouseScroll, motionTelemetry, profile, rttMs } = req.body || {};
+
+      if (state && typeof state === 'object') {
+        this.packetCount++;
+        this.lastSeq = Number(state.sequence) || (this.lastSeq + 1) & 0xff;
+        this.latestState = state as ControllerState;
+        this.inputEngine.processState(this.latestState);
+      }
+      if (mouseMove && typeof mouseMove === 'object') {
+        this.inputEngine.moveMouseNative(Number(mouseMove.dx) || 0, Number(mouseMove.dy) || 0);
+      }
+      if (mouseClick && typeof mouseClick === 'object') {
+        const btn = mouseClick.button === 'right' ? 'right' : 'left';
+        this.inputEngine.clickMouseNative(btn, !!mouseClick.down);
+      }
+      if (mouseScroll && typeof mouseScroll === 'object') {
+        this.inputEngine.scrollMouseNative(Number(mouseScroll.deltaY) || 0);
+      }
+      if (typeof profile === 'string') {
+        this.inputEngine.setProfileByType(profile);
+        this.broadcastDashboardState();
+      }
+      if (motionTelemetry && typeof motionTelemetry === 'object') {
+        this.latestMotionTelemetry = {
+          enabled: !!motionTelemetry.enabled,
+          mode: motionTelemetry.mode || 'steering',
+          sensorReceiving: !!motionTelemetry.sensorReceiving,
+          rollDeg: Number(motionTelemetry.rollDeg) || 0,
+          pitchDeg: Number(motionTelemetry.pitchDeg) || 0,
+          yawDeg: Number(motionTelemetry.yawDeg) || 0,
+          steerValue: Number(motionTelemetry.steerValue) || 0,
+        };
+      }
+      if (Number.isFinite(Number(rttMs)) && Number(rttMs) > 0 && Number(rttMs) < 5000) {
+        this.lastRtt = Math.round(Number(rttMs) * 10) / 10;
+      }
+
+      this.broadcastLiveGamepadState(!!motionTelemetry);
+      return res.json({ success: true, serverTime: Date.now() });
+    });
+
+    this.app.post('/api/http-disconnect', (req, res) => {
       this.handlePhoneDisconnect();
       res.json({ success: true });
     });
@@ -312,6 +392,18 @@ export class HostService {
                 this.lastRtt = Math.round(reported * 10) / 10;
                 this.broadcastLiveGamepadState(true);
               }
+            } else if (data.type === 'motion_telemetry' && data.motion && typeof data.motion === 'object') {
+              const m = data.motion;
+              this.latestMotionTelemetry = {
+                enabled: !!m.enabled,
+                mode: m.mode || 'steering',
+                sensorReceiving: !!m.sensorReceiving,
+                rollDeg: Number(m.rollDeg) || 0,
+                pitchDeg: Number(m.pitchDeg) || 0,
+                yawDeg: Number(m.yawDeg) || 0,
+                steerValue: Number(m.steerValue) || 0,
+              };
+              this.broadcastLiveGamepadState();
             } else if (data.type === 'set_profile' && typeof data.profile === 'string') {
               this.inputEngine.setProfileByType(data.profile);
               this.broadcastDashboardState();
@@ -372,6 +464,7 @@ export class HostService {
     this.connectedDeviceMeta = undefined;
     this.inputEngine.flushToNeutral();
     this.latestState = JSON.parse(JSON.stringify(INITIAL_CONTROLLER_STATE));
+    this.latestMotionTelemetry = { ...INITIAL_MOTION_TELEMETRY_STATE };
     this.broadcastDashboardState();
   }
 
@@ -406,6 +499,7 @@ export class HostService {
     const payload = JSON.stringify({
       type: 'gamepad_state',
       state: this.latestState,
+      motionTelemetry: this.latestMotionTelemetry,
       metrics: {
         rttMs: this.lastRtt,
         packetCount: this.packetCount,
@@ -472,6 +566,7 @@ export class HostService {
       },
       activeProfile: this.inputEngine.getProfile().type,
       latestGamepadState: this.latestState,
+      latestMotionTelemetry: this.latestMotionTelemetry,
     };
   }
 

@@ -185,6 +185,26 @@ export const DEFAULT_MOTION_CONFIG: MotionConfig = {
   invertY: false,
 };
 
+export interface MotionTelemetryState {
+  enabled: boolean;
+  mode: MotionMode;
+  sensorReceiving: boolean;
+  rollDeg: number;
+  pitchDeg: number;
+  yawDeg: number;
+  steerValue: number;
+}
+
+export const INITIAL_MOTION_TELEMETRY_STATE: MotionTelemetryState = {
+  enabled: false,
+  mode: 'steering',
+  sensorReceiving: false,
+  rollDeg: 0,
+  pitchDeg: 0,
+  yawDeg: 0,
+  steerValue: 0,
+};
+
 export interface LatencyReport {
   rttMs: number;
   jitterMs: number;

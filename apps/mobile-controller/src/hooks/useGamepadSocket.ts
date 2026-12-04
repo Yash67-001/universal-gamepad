@@ -3,7 +3,7 @@ import {
   ControllerState,
   ConnectionStatus,
   LatencyReport,
-  INITIAL_CONTROLLER_STATE,
+  MotionTelemetryState,
   encodeControllerState,
   encodePingPacket,
   calculateRttMs,
@@ -24,6 +24,7 @@ interface UseGamepadSocketResult {
   sendMouseClick: (button: 'left' | 'right', down: boolean) => void;
   sendMouseScroll: (deltaY: number) => void;
   sendProfileChange: (profile: string) => void;
+  sendMotionTelemetry: (motion: MotionTelemetryState) => void;
   connectWithPin: (pin: string, hostOverride?: string, portOverride?: number) => void;
   disconnect: () => void;
 }
@@ -41,10 +42,15 @@ export function useGamepadSocket(): UseGamepadSocketResult {
   });
 
   const socketRef = useRef<WebSocket | null>(null);
+  const transportModeRef = useRef<'ws' | 'http'>('ws');
+  const httpBaseRef = useRef<string>('');
+  const httpSendingRef = useRef(false);
+  const pendingHttpPayloadRef = useRef<Record<string, any> | null>(null);
+  const pendingMouseDeltaRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
   const sequenceRef = useRef<number>(0);
   const pingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const packetsSentRef = useRef<number>(0);
 
-  // Read URL parameters
   const getParamsFromUrl = useCallback(() => {
     if (typeof window === 'undefined') {
       return { host: '', port: 8080, token: '', pin: '', session: '', hasToken: false };
@@ -52,7 +58,6 @@ export function useGamepadSocket(): UseGamepadSocketResult {
     const params = new URLSearchParams(window.location.search);
     const currentHostname = window.location.hostname;
     const isHttpsPage = window.location.protocol === 'https:';
-    // Prefer window.location.hostname when accessed over LAN IP because that host is guaranteed reachable
     const isLocalhost = !currentHostname || currentHostname === 'localhost' || currentHostname === '127.0.0.1';
     const host = !isLocalhost ? currentHostname : (params.get('host') || '127.0.0.1');
     const urlPort = window.location.port ? parseInt(window.location.port, 10) : (isHttpsPage ? 8443 : 8080);
@@ -69,17 +74,147 @@ export function useGamepadSocket(): UseGamepadSocketResult {
   const autoConnectAttempted = useRef(false);
   const isSilentStorageReconnectRef = useRef(false);
 
+  const flushHttpQueue = useCallback(async () => {
+    if (transportModeRef.current !== 'http' || httpSendingRef.current || !httpBaseRef.current) return;
+
+    const payload = pendingHttpPayloadRef.current ? { ...pendingHttpPayloadRef.current } : {};
+    const md = pendingMouseDeltaRef.current;
+    if (Math.abs(md.dx) > 0.01 || Math.abs(md.dy) > 0.01) {
+      payload.mouseMove = { dx: md.dx, dy: md.dy };
+      pendingMouseDeltaRef.current = { dx: 0, dy: 0 };
+    }
+    pendingHttpPayloadRef.current = null;
+
+    if (Object.keys(payload).length === 0) return;
+
+    httpSendingRef.current = true;
+    try {
+      await fetch(`${httpBaseRef.current}/api/http-input`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      });
+    } catch {
+      // Best-effort real-time fallback frame
+    } finally {
+      httpSendingRef.current = false;
+      const hasMoreDelta =
+        Math.abs(pendingMouseDeltaRef.current.dx) > 0.01 ||
+        Math.abs(pendingMouseDeltaRef.current.dy) > 0.01;
+      if (pendingHttpPayloadRef.current || hasMoreDelta) {
+        void flushHttpQueue();
+      }
+    }
+  }, []);
+
+  const queueHttpField = useCallback(
+    (fields: Record<string, any>) => {
+      pendingHttpPayloadRef.current = {
+        ...(pendingHttpPayloadRef.current || {}),
+        ...fields,
+      };
+      void flushHttpQueue();
+    },
+    [flushHttpQueue]
+  );
+
   const disconnect = useCallback(() => {
     if (socketRef.current) {
       socketRef.current.close();
       socketRef.current = null;
     }
+    if (transportModeRef.current === 'http' && httpBaseRef.current) {
+      fetch(`${httpBaseRef.current}/api/http-disconnect`, { method: 'POST', keepalive: true }).catch(() => {});
+    }
+    transportModeRef.current = 'ws';
+    pendingHttpPayloadRef.current = null;
+    pendingMouseDeltaRef.current = { dx: 0, dy: 0 };
     if (pingTimerRef.current) {
       clearInterval(pingTimerRef.current);
       pingTimerRef.current = null;
     }
     setStatus('disconnected');
   }, []);
+
+  const pairViaHttpFallback = useCallback(
+    async (host: string, port: number, pin: string, token: string, session: string) => {
+      const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+      const base = `${protocol}//${host}:${port}`;
+      httpBaseRef.current = base;
+
+      const caps = detectDeviceCapabilities();
+      const handshake: HandshakeRequestPayload = {
+        type: 'handshake_request',
+        protocolVersion: PROTOCOL_VERSION,
+        sessionId: session || serverParams.session,
+        token,
+        pin,
+        deviceCapabilities: caps,
+        clientTime: Date.now(),
+      };
+
+      try {
+        const res = await fetch(`${base}/api/http-pair`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(handshake),
+        });
+        const data = (await res.json()) as HandshakeResponsePayload;
+        if (res.ok && data.success) {
+          transportModeRef.current = 'http';
+          isSilentStorageReconnectRef.current = false;
+          setStatus('connected');
+          setErrorMessage(null);
+          if (typeof window !== 'undefined') {
+            if (pin) localStorage.setItem('ug_last_pin', pin);
+            if (token) localStorage.setItem('ug_last_token', token);
+            localStorage.setItem('ug_last_host', host);
+          }
+
+          if (pingTimerRef.current) clearInterval(pingTimerRef.current);
+          pingTimerRef.current = setInterval(async () => {
+            if (transportModeRef.current !== 'http') return;
+            const start = performance.now();
+            try {
+              const r = await fetch(`${base}/api/http-input`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pingTime: Date.now() }),
+              });
+              if (r.ok) {
+                const rtt = Math.max(0.5, Math.round((performance.now() - start) * 10) / 10);
+                setLatency((prev) => ({
+                  ...prev,
+                  rttMs: rtt,
+                  packetsSent: packetsSentRef.current,
+                  packetsReceived: prev.packetsReceived + 1,
+                  lastUpdated: Date.now(),
+                }));
+                queueHttpField({ rttMs: rtt });
+              }
+            } catch {
+              // Transient network glitch
+            }
+          }, 1200);
+          return;
+        }
+
+        setStatus('disconnected');
+        if (isSilentStorageReconnectRef.current) {
+          isSilentStorageReconnectRef.current = false;
+          localStorage.removeItem('ug_last_pin');
+          setErrorMessage(null);
+        } else {
+          setErrorMessage(data.error || 'Authentication failed. Please check the PIN.');
+        }
+      } catch {
+        setStatus('disconnected');
+        setErrorMessage('Could not connect to computer. Check Wi-Fi and accept the HTTPS prompt.');
+      }
+    },
+    [queueHttpField, serverParams.session]
+  );
 
   const connectToHost = useCallback(
     (host: string, port: number, pin = '', token = '', session = '') => {
@@ -89,6 +224,19 @@ export function useGamepadSocket(): UseGamepadSocketResult {
 
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${protocol}//${host}:${port}/gamepad-ws`;
+      let didOpen = false;
+      let fallbackTriggered = false;
+
+      const tryHttpFallbackIfHttps = () => {
+        if (fallbackTriggered) return;
+        fallbackTriggered = true;
+        if (window.location.protocol === 'https:') {
+          void pairViaHttpFallback(host, port, pin, token, session);
+        } else {
+          setStatus('disconnected');
+          setErrorMessage('Could not connect to computer. Ensure you are on the same Wi-Fi/network.');
+        }
+      };
 
       try {
         const ws = new WebSocket(wsUrl);
@@ -96,7 +244,8 @@ export function useGamepadSocket(): UseGamepadSocketResult {
         socketRef.current = ws;
 
         ws.onopen = () => {
-          // Send Handshake with PIN or Token
+          didOpen = true;
+          transportModeRef.current = 'ws';
           const caps = detectDeviceCapabilities();
           const handshake: HandshakeRequestPayload = {
             type: 'handshake_request',
@@ -145,7 +294,6 @@ export function useGamepadSocket(): UseGamepadSocketResult {
             return;
           }
 
-          // Binary message handling
           if (event.data instanceof ArrayBuffer) {
             const view = new DataView(event.data);
             if (view.byteLength >= 8) {
@@ -169,32 +317,40 @@ export function useGamepadSocket(): UseGamepadSocketResult {
         };
 
         ws.onerror = () => {
-          setStatus('disconnected');
-          setErrorMessage('Could not connect to computer. Ensure you are on the same Wi-Fi/network.');
+          if (!didOpen) {
+            tryHttpFallbackIfHttps();
+          } else {
+            setStatus('disconnected');
+            setErrorMessage('Could not connect to computer. Ensure you are on the same Wi-Fi/network.');
+          }
         };
 
         ws.onclose = () => {
-          setStatus('disconnected');
+          if (!didOpen) {
+            tryHttpFallbackIfHttps();
+            return;
+          }
+          if (transportModeRef.current === 'ws') {
+            setStatus('disconnected');
+          }
           if (pingTimerRef.current) {
             clearInterval(pingTimerRef.current);
             pingTimerRef.current = null;
           }
         };
 
-        // Ping Loop every 1 second
         pingTimerRef.current = setInterval(() => {
-          if (ws.readyState === WebSocket.OPEN) {
+          if (transportModeRef.current === 'ws' && ws.readyState === WebSocket.OPEN) {
             const pingBuf = encodePingPacket();
             ws.send(pingBuf);
           }
         }, 1000);
       } catch (err) {
         console.error('WebSocket connection error:', err);
-        setStatus('disconnected');
-        setErrorMessage('Failed to open connection. Please verify IP address.');
+        tryHttpFallbackIfHttps();
       }
     },
-    [disconnect, serverParams.session]
+    [disconnect, pairViaHttpFallback, serverParams.session]
   );
 
   const connectWithPin = useCallback(
@@ -207,7 +363,6 @@ export function useGamepadSocket(): UseGamepadSocketResult {
     [connectToHost, serverParams]
   );
 
-  // Auto-connect on mount if token, pin in URL, or saved session exists
   useEffect(() => {
     if (autoConnectAttempted.current) return;
     autoConnectAttempted.current = true;
@@ -222,36 +377,84 @@ export function useGamepadSocket(): UseGamepadSocketResult {
     }
   }, [connectToHost, getParamsFromUrl]);
 
-  const packetsSentRef = useRef<number>(0);
+  const sendInputState = useCallback(
+    (state: ControllerState) => {
+      sequenceRef.current = (sequenceRef.current + 1) & 0xff;
+      packetsSentRef.current++;
 
-  const sendInputState = useCallback((state: ControllerState) => {
-    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+      if (transportModeRef.current === 'http') {
+        queueHttpField({ state: { ...state, sequence: sequenceRef.current } });
+        return;
+      }
 
-    sequenceRef.current = (sequenceRef.current + 1) & 0xff;
-    packetsSentRef.current++;
-    const buffer = encodeControllerState(state, sequenceRef.current);
-    socketRef.current.send(buffer);
-  }, []);
+      if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+      const buffer = encodeControllerState(state, sequenceRef.current);
+      socketRef.current.send(buffer);
+    },
+    [queueHttpField]
+  );
 
-  const sendMouseMove = useCallback((dx: number, dy: number) => {
-    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
-    socketRef.current.send(JSON.stringify({ type: 'mouse_move', dx, dy }));
-  }, []);
+  const sendMouseMove = useCallback(
+    (dx: number, dy: number) => {
+      if (transportModeRef.current === 'http') {
+        pendingMouseDeltaRef.current.dx += dx;
+        pendingMouseDeltaRef.current.dy += dy;
+        void flushHttpQueue();
+        return;
+      }
+      if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+      socketRef.current.send(JSON.stringify({ type: 'mouse_move', dx, dy }));
+    },
+    [flushHttpQueue]
+  );
 
-  const sendMouseClick = useCallback((button: 'left' | 'right', down: boolean) => {
-    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
-    socketRef.current.send(JSON.stringify({ type: 'mouse_click', button, down }));
-  }, []);
+  const sendMouseClick = useCallback(
+    (button: 'left' | 'right', down: boolean) => {
+      if (transportModeRef.current === 'http') {
+        queueHttpField({ mouseClick: { button, down } });
+        return;
+      }
+      if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+      socketRef.current.send(JSON.stringify({ type: 'mouse_click', button, down }));
+    },
+    [queueHttpField]
+  );
 
-  const sendMouseScroll = useCallback((deltaY: number) => {
-    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
-    socketRef.current.send(JSON.stringify({ type: 'mouse_scroll', deltaY }));
-  }, []);
+  const sendMouseScroll = useCallback(
+    (deltaY: number) => {
+      if (transportModeRef.current === 'http') {
+        queueHttpField({ mouseScroll: { deltaY } });
+        return;
+      }
+      if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+      socketRef.current.send(JSON.stringify({ type: 'mouse_scroll', deltaY }));
+    },
+    [queueHttpField]
+  );
 
-  const sendProfileChange = useCallback((profile: string) => {
-    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
-    socketRef.current.send(JSON.stringify({ type: 'set_profile', profile }));
-  }, []);
+  const sendProfileChange = useCallback(
+    (profile: string) => {
+      if (transportModeRef.current === 'http') {
+        queueHttpField({ profile });
+        return;
+      }
+      if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+      socketRef.current.send(JSON.stringify({ type: 'set_profile', profile }));
+    },
+    [queueHttpField]
+  );
+
+  const sendMotionTelemetry = useCallback(
+    (motion: MotionTelemetryState) => {
+      if (transportModeRef.current === 'http') {
+        queueHttpField({ motionTelemetry: motion });
+        return;
+      }
+      if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+      socketRef.current.send(JSON.stringify({ type: 'motion_telemetry', motion }));
+    },
+    [queueHttpField]
+  );
 
   return {
     status,
@@ -263,6 +466,7 @@ export function useGamepadSocket(): UseGamepadSocketResult {
     sendMouseClick,
     sendMouseScroll,
     sendProfileChange,
+    sendMotionTelemetry,
     connectWithPin,
     disconnect,
   };
