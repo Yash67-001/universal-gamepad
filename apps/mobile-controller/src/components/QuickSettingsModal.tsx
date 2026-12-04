@@ -1,6 +1,12 @@
 import React from 'react';
-import { ControllerProfileType, JoystickConfig } from '@universal-gamepad/shared-protocol';
-import { X, Smartphone, Volume2, Gamepad2, Zap } from 'lucide-react';
+import {
+  ControllerProfileType,
+  JoystickConfig,
+  MotionConfig,
+  MotionMode,
+} from '@universal-gamepad/shared-protocol';
+import { X, Smartphone, Volume2, Gamepad2, Zap, Compass, RotateCcw, Lock } from 'lucide-react';
+import { MotionTelemetry } from '../hooks/useMotionController';
 
 interface QuickSettingsModalProps {
   isOpen: boolean;
@@ -11,6 +17,12 @@ interface QuickSettingsModalProps {
   onLeftStickConfigChange: (cfg: JoystickConfig) => void;
   rightStickConfig: JoystickConfig;
   onRightStickConfigChange: (cfg: JoystickConfig) => void;
+  motionConfig: MotionConfig;
+  motionTelemetry: MotionTelemetry;
+  onToggleMotion: () => void;
+  onMotionConfigChange: (cfg: MotionConfig) => void;
+  onRecenterMotion: () => void;
+  onSwitchToHttps?: () => void;
   hapticEnabled: boolean;
   onHapticToggle: (enabled: boolean) => void;
   onReplayBoot?: () => void;
@@ -28,6 +40,12 @@ export const QuickSettingsModal: React.FC<QuickSettingsModalProps> = ({
   onLeftStickConfigChange,
   rightStickConfig,
   onRightStickConfigChange,
+  motionConfig,
+  motionTelemetry,
+  onToggleMotion,
+  onMotionConfigChange,
+  onRecenterMotion,
+  onSwitchToHttps,
   hapticEnabled,
   onHapticToggle,
   onReplayBoot,
@@ -252,6 +270,155 @@ export const QuickSettingsModal: React.FC<QuickSettingsModalProps> = ({
                   className="rounded accent-cyan-400"
                 />
                 Invert Pitch (Y-Axis)
+              </label>
+            </div>
+          </div>
+
+          {/* Motion / Gyroscope Controller Section */}
+          <div className="p-3.5 bg-slate-950/60 rounded-xl border border-emerald-500/30 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Compass className={`w-4 h-4 ${motionConfig.enabled ? 'text-emerald-400 animate-spin' : 'text-emerald-400'}`} />
+                <div>
+                  <span className="font-bold text-emerald-300 text-[11px] uppercase tracking-wider">
+                    MOTION CONTROLLER (GYRO / TILT)
+                  </span>
+                  <div className="text-[10px] text-slate-400">
+                    Tilt steering, gyro camera aim, or air-mouse control
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onToggleMotion}
+                className={`px-3 py-1 rounded-lg text-[10px] font-black tracking-wider border transition-all active:scale-95 ${
+                  motionConfig.enabled
+                    ? 'bg-emerald-400 text-slate-950 border-white shadow-[0_0_12px_rgba(16,185,129,0.8)]'
+                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:border-emerald-400/50'
+                }`}
+              >
+                {motionConfig.enabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            {(motionTelemetry.needsHttps || motionTelemetry.permissionError) && (
+              <div className="p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-200 text-[10px] space-y-2">
+                <div>{motionTelemetry.permissionError}</div>
+                {motionTelemetry.needsHttps && onSwitchToHttps && (
+                  <button
+                    type="button"
+                    onClick={onSwitchToHttps}
+                    className="w-full py-1.5 px-3 rounded-lg bg-cyan-400 text-slate-950 font-black text-[10px] flex items-center justify-center gap-1.5 hover:bg-cyan-300 transition-colors"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>SWITCH TO HTTPS (PORT 8443) TO UNLOCK GYRO</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* 3 Motion Modes */}
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                {
+                  id: 'steering' as MotionMode,
+                  title: 'Tilt Steer',
+                  sub: 'Left Stick X',
+                },
+                {
+                  id: 'aim' as MotionMode,
+                  title: 'Gyro Aim',
+                  sub: 'Right Stick',
+                },
+                {
+                  id: 'mouse' as MotionMode,
+                  title: 'Air Mouse',
+                  sub: 'Mac Cursor',
+                },
+              ].map((m) => {
+                const active = motionConfig.mode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onMotionConfigChange({ ...motionConfig, mode: m.id })}
+                    className={`p-2 rounded-xl border text-center transition-all active:scale-95 ${
+                      active
+                        ? 'border-emerald-400 bg-emerald-950/50 text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.25)]'
+                        : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="font-bold text-[11px]">{m.title}</div>
+                    <div className="text-[9px] opacity-75">{m.sub}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {motionConfig.enabled && (
+              <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-[10px] font-mono">
+                <span className="text-slate-400">
+                  ROLL: <strong className="text-emerald-300">{motionTelemetry.rollDeg}°</strong> • PITCH:{' '}
+                  <strong className="text-cyan-300">{motionTelemetry.pitchDeg}°</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={onRecenterMotion}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/30 font-bold"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>ZERO</span>
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <div className="flex justify-between text-slate-400">
+                <span>Motion Sensitivity:</span>
+                <span className="text-emerald-400 font-mono">{motionConfig.sensitivity.toFixed(1)}x</span>
+              </div>
+              <input
+                type="range"
+                min="0.5"
+                max="2.5"
+                step="0.1"
+                value={motionConfig.sensitivity}
+                onChange={(e) =>
+                  onMotionConfigChange({ ...motionConfig, sensitivity: parseFloat(e.target.value) })
+                }
+                className="w-full accent-emerald-400"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex justify-between text-slate-400">
+                <span>Tilt Deadzone:</span>
+                <span className="text-emerald-400 font-mono">{motionConfig.deadzoneDeg}°</span>
+              </div>
+              <input
+                type="range"
+                min="2"
+                max="15"
+                step="1"
+                value={motionConfig.deadzoneDeg}
+                onChange={(e) =>
+                  onMotionConfigChange({ ...motionConfig, deadzoneDeg: parseInt(e.target.value, 10) })
+                }
+                className="w-full accent-emerald-400"
+              />
+            </div>
+
+            <div className="flex items-center gap-4 pt-1">
+              <label className="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={motionConfig.invertY}
+                  onChange={(e) =>
+                    onMotionConfigChange({ ...motionConfig, invertY: e.target.checked })
+                  }
+                  className="rounded accent-emerald-400"
+                />
+                Invert Motion Pitch (Y-Axis)
               </label>
             </div>
           </div>

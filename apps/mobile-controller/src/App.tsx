@@ -4,6 +4,8 @@ import {
   INITIAL_CONTROLLER_STATE,
   ControllerProfileType,
   JoystickConfig,
+  MotionConfig,
+  DEFAULT_MOTION_CONFIG,
 } from '@universal-gamepad/shared-protocol';
 import { DEFAULT_PROFILES } from '@universal-gamepad/controller-core';
 import { detectDeviceCapabilities } from './utils/capabilities';
@@ -11,6 +13,7 @@ import { WakeLockManager } from './utils/wakeLock';
 import { unlockHapticAudio } from './utils/haptics';
 import { useGamepadSocket } from './hooks/useGamepadSocket';
 import { useBluetoothGamepad } from './hooks/useBluetoothGamepad';
+import { useMotionController } from './hooks/useMotionController';
 
 import { TriggerBar } from './components/TriggerBar';
 import { DPad } from './components/DPad';
@@ -42,6 +45,7 @@ export const App: React.FC = () => {
   const [layout, setLayout] = useState<ControllerProfileType>('xbox');
   const [leftStickConfig, setLeftStickConfig] = useState<JoystickConfig>(DEFAULT_PROFILES.xbox.leftStick);
   const [rightStickConfig, setRightStickConfig] = useState<JoystickConfig>(DEFAULT_PROFILES.xbox.rightStick);
+  const [motionConfig, setMotionConfig] = useState<MotionConfig>(DEFAULT_MOTION_CONFIG);
   const [hapticEnabled, setHapticEnabled] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [showTouchpadModal, setShowTouchpadModal] = useState(false);
@@ -403,32 +407,96 @@ export const App: React.FC = () => {
     [updateState]
   );
 
+  const manualAxesRef = useRef({ leftX: 0, leftY: 0, rightX: 0, rightY: 0 });
+  const motionAxesRef = useRef<{
+    leftX: number | null;
+    leftY: number | null;
+    rightX: number | null;
+    rightY: number | null;
+  }>({ leftX: null, leftY: null, rightX: null, rightY: null });
+
+  const clampAxis = (v: number) => Math.max(-1, Math.min(1, Math.round(v * 1000) / 1000));
+
+  const syncCombinedAxes = useCallback(() => {
+    const man = manualAxesRef.current;
+    const mot = motionAxesRef.current;
+    updateState((s) => ({
+      ...s,
+      axes: {
+        leftX: clampAxis(man.leftX + (mot.leftX ?? 0)),
+        leftY: clampAxis(man.leftY + (mot.leftY ?? 0)),
+        rightX: clampAxis(man.rightX + (mot.rightX ?? 0)),
+        rightY: clampAxis(man.rightY + (mot.rightY ?? 0)),
+      },
+    }));
+  }, [updateState]);
+
+  const handleMotionAxes = useCallback(
+    (leftX: number | null, leftY: number | null, rightX: number | null, rightY: number | null) => {
+      motionAxesRef.current = { leftX, leftY, rightX, rightY };
+      syncCombinedAxes();
+    },
+    [syncCombinedAxes]
+  );
+
+  const {
+    telemetry: motionTelemetry,
+    requestMotionPermission,
+    recenter: recenterMotion,
+  } = useMotionController({
+    config: motionConfig,
+    onMotionAxes: handleMotionAxes,
+    onMouseMove: sendMouseMove,
+  });
+
+  const handleToggleMotion = useCallback(async () => {
+    if (motionConfig.enabled) {
+      setMotionConfig((prev) => ({ ...prev, enabled: false }));
+      return;
+    }
+    const perm = await requestMotionPermission();
+    if (perm.ok) {
+      setMotionConfig((prev) => ({ ...prev, enabled: true }));
+    } else if (perm.reason === 'needs_https') {
+      setShowSettings(true);
+    } else {
+      setShowSettings(true);
+    }
+  }, [motionConfig.enabled, requestMotionPermission]);
+
+  const handleSwitchToHttps = useCallback(() => {
+    const host = serverParams.host || window.location.hostname || '127.0.0.1';
+    const savedPin = typeof window !== 'undefined' ? localStorage.getItem('ug_last_pin') || '' : '';
+    const params = new URLSearchParams(window.location.search);
+    const pin = params.get('pin') || savedPin;
+    const token = params.get('token') || '';
+    const session = params.get('session') || serverParams.session || '';
+    const query = new URLSearchParams({
+      host,
+      port: '8443',
+      ...(session ? { session } : {}),
+      ...(token ? { token } : {}),
+      ...(pin ? { pin } : {}),
+    });
+    window.location.href = `https://${host}:8443/?${query.toString()}`;
+  }, [serverParams.host, serverParams.session]);
+
   const handleLeftStickMove = useCallback(
     (x: number, y: number) => {
-      updateState((s) => ({
-        ...s,
-        axes: {
-          ...s.axes,
-          leftX: x,
-          leftY: y,
-        },
-      }));
+      manualAxesRef.current.leftX = x;
+      manualAxesRef.current.leftY = y;
+      syncCombinedAxes();
     },
-    [updateState]
+    [syncCombinedAxes]
   );
 
   const handleRightStickMove = useCallback(
     (x: number, y: number) => {
-      updateState((s) => ({
-        ...s,
-        axes: {
-          ...s.axes,
-          rightX: x,
-          rightY: y,
-        },
-      }));
+      manualAxesRef.current.rightX = x;
+      manualAxesRef.current.rightY = y;
+      syncCombinedAxes();
     },
-    [updateState]
+    [syncCombinedAxes]
   );
 
   const handleStickClick = useCallback(
@@ -579,6 +647,10 @@ export const App: React.FC = () => {
             onOpenSettings={() => setShowSettings(true)}
             onToggleTouchpad={() => setShowTouchpadModal((prev) => !prev)}
             isTouchpadOpen={showTouchpadModal}
+            onToggleMotion={handleToggleMotion}
+            onRecenterMotion={recenterMotion}
+            motionEnabled={motionConfig.enabled}
+            motionMode={motionConfig.mode}
             onReplayBoot={() => setShowBootAnimation(true)}
             isIOS={isIOS}
           />
@@ -627,6 +699,12 @@ export const App: React.FC = () => {
         onLeftStickConfigChange={setLeftStickConfig}
         rightStickConfig={rightStickConfig}
         onRightStickConfigChange={setRightStickConfig}
+        motionConfig={motionConfig}
+        motionTelemetry={motionTelemetry}
+        onToggleMotion={handleToggleMotion}
+        onMotionConfigChange={setMotionConfig}
+        onRecenterMotion={recenterMotion}
+        onSwitchToHttps={handleSwitchToHttps}
         hapticEnabled={hapticEnabled}
         onHapticToggle={setHapticEnabled}
         onReplayBoot={() => setShowBootAnimation(true)}

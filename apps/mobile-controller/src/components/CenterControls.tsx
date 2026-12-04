@@ -1,12 +1,17 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { MotionMode } from '@universal-gamepad/shared-protocol';
 import { triggerHaptic } from '../utils/haptics';
-import { MousePointer } from 'lucide-react';
+import { MousePointer, Compass, RotateCcw } from 'lucide-react';
 
 interface CenterControlsProps {
   onButtonChange: (btn: 'select' | 'start' | 'home' | 'turbo', pressed: boolean) => void;
   onOpenSettings: () => void;
   onToggleTouchpad?: () => void;
   isTouchpadOpen?: boolean;
+  onToggleMotion?: () => void;
+  onRecenterMotion?: () => void;
+  motionEnabled?: boolean;
+  motionMode?: MotionMode;
   onReplayBoot?: () => void;
   isIOS?: boolean;
   compact?: boolean;
@@ -19,6 +24,10 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
   onOpenSettings,
   onToggleTouchpad,
   isTouchpadOpen = false,
+  onToggleMotion,
+  onRecenterMotion,
+  motionEnabled = false,
+  motionMode = 'steering',
   isIOS = false,
 }) => {
   const [selectPressed, setSelectPressed] = useState(false);
@@ -253,6 +262,50 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
           <MousePointer className="w-2.5 h-2.5 text-cyan-400" />
           <span>{isTouchpadOpen ? 'CLOSE PAD' : '🖱️ MOUSE PAD'}</span>
         </button>
+      )}
+
+      {/* Row 4: Motion / Gyro Controller Quick Toggle + Instant Zero */}
+      {onToggleMotion && (
+        <div className="w-full flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(15, 0.8, isIOS);
+              onToggleMotion();
+            }}
+            className={`flex-1 py-1 px-1.5 rounded-lg border text-[8.5px] font-mono font-bold tracking-wider select-none touch-none transition-all flex items-center justify-center gap-1 ${
+              motionEnabled
+                ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 border-white shadow-[0_0_14px_rgba(16,185,129,0.9)] scale-[0.98]'
+                : 'bg-[#0E1524]/80 text-slate-300 border-slate-700/70 hover:border-emerald-400/60 hover:text-emerald-300 active:scale-95'
+            }`}
+            title="Toggle Gyro / Tilt Motion Controller"
+          >
+            <Compass className={`w-2.5 h-2.5 ${motionEnabled ? 'text-slate-950 animate-spin' : 'text-emerald-400'}`} />
+            <span>
+              {motionEnabled
+                ? motionMode === 'steering'
+                  ? 'GYRO: STEER'
+                  : motionMode === 'aim'
+                  ? 'GYRO: AIM'
+                  : 'GYRO: AIR'
+                : 'MOTION'}
+            </span>
+          </button>
+
+          {motionEnabled && onRecenterMotion && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light', 0.9, isIOS);
+                onRecenterMotion();
+              }}
+              className="p-1 rounded-lg border border-emerald-400/50 bg-emerald-950/60 text-emerald-300 hover:text-white active:scale-90 transition-all"
+              title="Recenter Gyro Zero"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import http from 'http';
+import https from 'https';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -24,6 +25,7 @@ import { DriverManager, DriverStatusReport } from './driverManager';
 import { InputEngine } from './inputEngine';
 import { TransportManager, TransportStateReport } from './transportManager';
 import { GAMEPAD_TESTER_BRIDGE_SCRIPT } from './bridgeScript';
+import { ensureLocalTlsCert } from './tlsCert';
 
 export interface DesktopDashboardState {
   status: ConnectionStatus;
@@ -31,6 +33,8 @@ export interface DesktopDashboardState {
   selectedInterface: string;
   qrCodeDataUrl: string;
   pairingUrl: string;
+  httpsPort?: number;
+  httpsPairingUrl?: string;
   session: PairingSession;
   driverReport: DriverStatusReport;
   transports?: TransportStateReport;
@@ -53,6 +57,7 @@ export interface DesktopDashboardState {
 export class HostService {
   private app = express();
   private server: http.Server;
+  private httpsServer: https.Server | null = null;
   private gamepadWss: WebSocketServer;
   private desktopWss: WebSocketServer;
 
@@ -60,6 +65,8 @@ export class HostService {
   private inputEngine = new InputEngine();
   private transportManager = new TransportManager();
   private port = 8080;
+  private httpsPort: number | null = null;
+  private httpsPairingUrl: string = '';
 
   private currentStatus: ConnectionStatus = 'waiting';
   private selectedIp: string = '127.0.0.1';
@@ -82,8 +89,9 @@ export class HostService {
   private lastSeq = 0;
   private latestState: ControllerState = JSON.parse(JSON.stringify(INITIAL_CONTROLLER_STATE));
 
-  constructor(port = 8080) {
+  constructor(port = 8080, httpsPort?: number) {
     this.port = port;
+    this.httpsPort = httpsPort !== undefined ? httpsPort : (port === 8080 ? 8443 : null);
     this.server = http.createServer(this.app);
 
     // Initialize WebSockets
@@ -91,7 +99,7 @@ export class HostService {
     this.desktopWss = new WebSocketServer({ noServer: true });
 
     this.setupHttpRoutes();
-    this.setupUpgradeHandler();
+    this.setupUpgradeHandler(this.server);
     this.setupGamepadWebSocket();
     this.setupDesktopWebSocket();
   }
@@ -215,8 +223,8 @@ export class HostService {
     }
   }
 
-  private setupUpgradeHandler(): void {
-    this.server.on('upgrade', (request, socket, head) => {
+  private setupUpgradeHandler(targetServer: http.Server | https.Server): void {
+    targetServer.on('upgrade', (request, socket, head) => {
       const pathname = request.url?.split('?')[0];
 
       if (pathname === '/gamepad-ws') {
@@ -400,6 +408,9 @@ export class HostService {
   public async updateQrCode(): Promise<void> {
     const session = this.sessionManager.getCurrentSession();
     this.pairingUrl = `http://${this.selectedIp}:${this.port}/?host=${this.selectedIp}&port=${this.port}&session=${session.sessionId}&token=${session.token}&pin=${session.pin}`;
+    if (this.httpsPort) {
+      this.httpsPairingUrl = `https://${this.selectedIp}:${this.httpsPort}/?host=${this.selectedIp}&port=${this.httpsPort}&session=${session.sessionId}&token=${session.token}&pin=${session.pin}`;
+    }
     this.qrCodeDataUrl = await QRCode.toDataURL(this.pairingUrl, {
       width: 280,
       margin: 1,
@@ -433,6 +444,8 @@ export class HostService {
       selectedInterface: this.selectedIp,
       qrCodeDataUrl: this.qrCodeDataUrl,
       pairingUrl: this.pairingUrl,
+      httpsPort: this.httpsServer ? this.httpsPort || undefined : undefined,
+      httpsPairingUrl: this.httpsServer ? this.httpsPairingUrl || undefined : undefined,
       session: this.sessionManager.getCurrentSession(),
       driverReport: DriverManager.checkDriverStatus(this.inputEngine.isAccessibilityGranted()),
       transports: this.currentTransports || undefined,
@@ -464,6 +477,27 @@ export class HostService {
         console.log(`🚀 UNIVERSAL GAMEPAD DESKTOP HOST RUNNING ON PORT ${this.port}`);
         console.log(`   🖥️  Computer Dashboard: http://localhost:${this.port}/dashboard`);
         console.log(`   📱 Phone Pairing URL:   ${this.pairingUrl}`);
+
+        if (this.httpsPort) {
+          const creds = ensureLocalTlsCert(this.selectedIp);
+          if (creds) {
+            try {
+              this.httpsServer = https.createServer(creds, this.app);
+              this.setupUpgradeHandler(this.httpsServer);
+              this.httpsServer.on('error', (err) => {
+                console.warn(`[HTTPS] Port ${this.httpsPort} unavailable:`, err.message);
+                this.httpsServer = null;
+              });
+              this.httpsServer.listen(this.httpsPort, '0.0.0.0', () => {
+                console.log(`   🔒 Motion/Gyro HTTPS:   ${this.httpsPairingUrl}`);
+              });
+            } catch (err) {
+              console.warn('[HTTPS] Failed to start TLS listener:', (err as Error).message);
+              this.httpsServer = null;
+            }
+          }
+        }
+
         console.log(`   🔑 4-Digit Pairing PIN: ${this.sessionManager.getCurrentSession().pin}`);
         console.log(`======================================================\n`);
         resolve();
@@ -477,7 +511,17 @@ export class HostService {
       this.transportRefreshInterval = null;
     }
     return new Promise((resolve) => {
-      this.server.close(() => resolve());
+      const closeHttps = () => {
+        if (this.httpsServer) {
+          this.httpsServer.close(() => {
+            this.httpsServer = null;
+            resolve();
+          });
+        } else {
+          resolve();
+        }
+      };
+      this.server.close(closeHttps);
     });
   }
 }

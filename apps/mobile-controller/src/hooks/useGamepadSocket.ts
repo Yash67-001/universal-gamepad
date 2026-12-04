@@ -51,10 +51,14 @@ export function useGamepadSocket(): UseGamepadSocketResult {
     }
     const params = new URLSearchParams(window.location.search);
     const currentHostname = window.location.hostname;
+    const isHttpsPage = window.location.protocol === 'https:';
     // Prefer window.location.hostname when accessed over LAN IP because that host is guaranteed reachable
     const isLocalhost = !currentHostname || currentHostname === 'localhost' || currentHostname === '127.0.0.1';
     const host = !isLocalhost ? currentHostname : (params.get('host') || '127.0.0.1');
-    const port = parseInt(params.get('port') || window.location.port || '8080', 10);
+    const urlPort = window.location.port ? parseInt(window.location.port, 10) : (isHttpsPage ? 8443 : 8080);
+    const port = isHttpsPage && window.location.port
+      ? urlPort
+      : parseInt(params.get('port') || String(urlPort), 10);
     const token = params.get('token') || '';
     const pin = params.get('pin') || '';
     const session = params.get('session') || '';

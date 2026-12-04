@@ -165,6 +165,26 @@ export interface ControllerProfile {
   buttonMappings?: Record<string, string>; // for KBM mode
 }
 
+export type MotionMode = 'steering' | 'aim' | 'mouse';
+
+export interface MotionConfig {
+  enabled: boolean;
+  mode: MotionMode;
+  sensitivity: number; // 0.5 to 2.5 (default 1.0)
+  deadzoneDeg: number; // 2 to 15 degrees (default 4)
+  maxAngleDeg: number; // 20 to 65 degrees (default 40)
+  invertY: boolean;
+}
+
+export const DEFAULT_MOTION_CONFIG: MotionConfig = {
+  enabled: false,
+  mode: 'steering',
+  sensitivity: 1.1,
+  deadzoneDeg: 4,
+  maxAngleDeg: 40,
+  invertY: false,
+};
+
 export interface LatencyReport {
   rttMs: number;
   jitterMs: number;

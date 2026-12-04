@@ -233,6 +233,7 @@ export const App: React.FC = () => {
             status={dashboardData?.status || 'waiting'}
             qrCodeDataUrl={dashboardData?.qrCodeDataUrl || ''}
             pairingUrl={dashboardData?.pairingUrl || ''}
+            httpsPairingUrl={dashboardData?.httpsPairingUrl}
             pin={dashboardData?.session.pin || ''}
             interfaces={dashboardData?.interfaces || []}
             selectedInterface={dashboardData?.selectedInterface || '127.0.0.1'}

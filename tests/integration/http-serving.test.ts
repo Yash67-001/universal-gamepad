@@ -40,6 +40,19 @@ async function testHttpServing() {
     }
     console.log(`PASS: Token regeneration endpoint succeeded. New PIN: ${regenJson.session.pin}`);
 
+    // 5. Verify optional HTTPS server (Port 8995) for iOS Safari Motion/Gyro Sensors
+    const httpsHost = new HostService(8996, 8995);
+    await httpsHost.start();
+    try {
+      const httpsStatus = httpsHost.getDashboardState();
+      if (!httpsStatus.httpsPort || !httpsStatus.httpsPairingUrl?.startsWith('https://')) {
+        throw new Error('HTTPS motion URL was not initialized on HostService');
+      }
+      console.log(`PASS: HTTPS/WSS Motion Server initialized cleanly at ${httpsStatus.httpsPairingUrl}`);
+    } finally {
+      await httpsHost.stop();
+    }
+
     console.log('\nALL HTTP & PWA ENDPOINTS VERIFIED SUCCESSFULLY!');
   } finally {
     await hostService.stop();

@@ -26,6 +26,7 @@ interface PairingCardProps {
   status: ConnectionStatus;
   qrCodeDataUrl: string;
   pairingUrl: string;
+  httpsPairingUrl?: string;
   pin: string;
   interfaces: NetworkInterfaceInfo[];
   selectedInterface: string;
@@ -53,6 +54,7 @@ export const PairingCard: React.FC<PairingCardProps> = ({
   status,
   qrCodeDataUrl,
   pairingUrl,
+  httpsPairingUrl,
   pin,
   interfaces,
   selectedInterface,
@@ -392,6 +394,23 @@ export const PairingCard: React.FC<PairingCardProps> = ({
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>
+
+            {httpsPairingUrl && (
+              <div className="mt-2 p-2.5 rounded-xl bg-emerald-950/25 border border-emerald-500/30 flex items-center justify-between text-xs font-mono">
+                <div className="truncate text-emerald-300/90 text-[10px] pr-2">
+                  <span className="font-bold text-emerald-400">GYRO HTTPS: </span>
+                  {httpsPairingUrl}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopyUrl(httpsPairingUrl)}
+                  className="p-1.5 rounded-lg bg-emerald-900/40 hover:bg-emerald-800/60 text-emerald-300 transition-colors flex items-center gap-1 text-[11px] shrink-0"
+                  title="Copy Motion/Gyro HTTPS URL"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         )}
 
